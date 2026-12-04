@@ -40,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -100,7 +101,7 @@ fun ListScreen(
         viewModel.remove(entry)
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
-            val result = snackbar.showSnackbar("Removed ${entry.name}", actionLabel = "Undo", withDismissAction = true)
+            val result = snackbar.showSnackbar("Removed ${entry.name}", actionLabel = "Undo", withDismissAction = true, duration = SnackbarDuration.Short)
             if (result == SnackbarResult.ActionPerformed) viewModel.undoRemove(entry)
         }
     }
@@ -111,7 +112,7 @@ fun ListScreen(
             if (cleared.isEmpty()) return@launch
             snackbar.currentSnackbarData?.dismiss()
             val noun = if (cleared.size == 1) "item" else "items"
-            val result = snackbar.showSnackbar("Cleared ${cleared.size} $noun", actionLabel = "Undo", withDismissAction = true)
+            val result = snackbar.showSnackbar("Cleared ${cleared.size} $noun", actionLabel = "Undo", withDismissAction = true, duration = SnackbarDuration.Short)
             if (result == SnackbarResult.ActionPerformed) viewModel.undoClear(cleared)
         }
     }
