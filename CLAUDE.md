@@ -1,13 +1,13 @@
 # CLAUDE.md
 
-AisleWise is a single-module Android app (`app/`): a shopping list grouped by store and aisle, with Gemini-powered scanning of handwritten lists. See README.md for features and setup.
+AisleSense is a single-module Android app (`app/`): a shopping list grouped by store and aisle, with Gemini-powered scanning of handwritten lists. See README.md for features and setup.
 
 ## Commands
 
 - Build: `./gradlew assembleDebug`
 - Install on device: `./gradlew installDebug`
 - Unit tests: `./gradlew testDebugUnitTest`
-- One test class: `./gradlew testDebugUnitTest --tests 'com.yehleh.aislewise.data.ListGrouperTest'`
+- One test class: `./gradlew testDebugUnitTest --tests 'com.yehleh.aislesense.data.ListGrouperTest'`
 
 All tests are JVM unit tests under `app/src/test` (Robolectric for Room/Android). There are no instrumented tests.
 

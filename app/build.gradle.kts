@@ -14,11 +14,11 @@ val localProps = Properties().apply {
 }
 
 android {
-    namespace = "com.yehleh.aislewise"
+    namespace = "com.yehleh.aislesense"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.yehleh.aislewise"
+        applicationId = "com.yehleh.aislesense"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AisleWise"
+rootProject.name = "AisleSense"
 include(":app")

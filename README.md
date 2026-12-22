@@ -1,4 +1,4 @@
-# AisleWise
+# AisleSense
 
 An Android shopping list that sorts itself by store and aisle.
 
@@ -36,7 +36,7 @@ Rebuild after changing either value; they're compiled into `BuildConfig`.
 ## Project layout
 
 ```
-app/src/main/java/com/yehleh/aislewise/
+app/src/main/java/com/yehleh/aislesense/
   data/db/        Room database, entities, DAOs, migrations, seed sections
   data/repo/      Repositories and ListGrouper (store filtering + aisle ordering)
   data/normalize/ ItemNameNormalizer (catalog matching key)
