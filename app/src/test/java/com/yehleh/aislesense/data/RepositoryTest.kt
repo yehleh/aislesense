@@ -1,8 +1,11 @@
 package com.yehleh.aislesense.data
 
 import com.yehleh.aislesense.data.db.AppDatabase
+import com.yehleh.aislesense.data.price.PackageSize
+import com.yehleh.aislesense.data.price.SizeUnit
 import com.yehleh.aislesense.data.repo.CatalogRepository
 import com.yehleh.aislesense.data.repo.DuplicateItemNameException
+import com.yehleh.aislesense.data.repo.PriceInput
 import com.yehleh.aislesense.data.repo.ShoppingRepository
 import com.yehleh.aislesense.data.repo.StoreRepository
 import com.yehleh.aislesense.inMemoryDb
@@ -139,7 +142,7 @@ class RepositoryTest {
         val b = storeRepo.addStore("ShopRite", null)
         val id = shopping.addToList("Milk", null, null, setOf(a, b))
 
-        catalog.update(id, "Milk", null, setOf(a, b), null, mapOf(a to 349L, b to 299L))
+        catalog.update(id, "Milk", null, setOf(a, b), null, mapOf(a to PriceInput(349L), b to PriceInput(299L)))
         assertEquals(349L, catalog.findByName("milk")!!.prices.getValue(a).cents)
         assertEquals(299L, catalog.findByName("milk")!!.prices.getValue(b).cents)
 
@@ -152,12 +155,12 @@ class RepositoryTest {
         val a = storeRepo.addStore("Costco", null)
         val id = shopping.addToList("Milk", null, null, setOf(a))
 
-        catalog.update(id, "Milk", null, setOf(a), null, mapOf(a to 349L))
+        catalog.update(id, "Milk", null, setOf(a), null, mapOf(a to PriceInput(349L)))
         val first = catalog.findByName("milk")!!.prices.getValue(a)
-        catalog.update(id, "Milk", null, setOf(a), null, mapOf(a to 349L))
+        catalog.update(id, "Milk", null, setOf(a), null, mapOf(a to PriceInput(349L)))
         assertEquals(first.updatedAt, catalog.findByName("milk")!!.prices.getValue(a).updatedAt)
 
-        catalog.update(id, "Milk", null, setOf(a), null, mapOf(a to 399L))
+        catalog.update(id, "Milk", null, setOf(a), null, mapOf(a to PriceInput(399L)))
         val changed = catalog.findByName("milk")!!.prices.getValue(a)
         assertEquals(399L, changed.cents)
         assertFalse(changed.updatedAt == null)
@@ -166,12 +169,12 @@ class RepositoryTest {
     @Test fun `a blank price clears it while an absent entry keeps it`() = runTest {
         val a = storeRepo.addStore("Costco", null)
         val id = shopping.addToList("Milk", null, null, setOf(a))
-        catalog.update(id, "Milk", null, setOf(a), null, mapOf(a to 349L))
+        catalog.update(id, "Milk", null, setOf(a), null, mapOf(a to PriceInput(349L)))
 
         catalog.update(id, "Milk", null, setOf(a), null, emptyMap())
         assertEquals(349L, catalog.findByName("milk")!!.prices.getValue(a).cents)
 
-        catalog.update(id, "Milk", null, setOf(a), null, mapOf(a to null))
+        catalog.update(id, "Milk", null, setOf(a), null, mapOf(a to PriceInput(null)))
         assertNull(catalog.findByName("milk")!!.prices[a])
     }
 
@@ -181,7 +184,7 @@ class RepositoryTest {
         val dairy = storeRepo.getSections().first { it.name == "Dairy" }.id
         val id = shopping.addToList("Milk", null, dairy, setOf(a, b))
 
-        catalog.setDetails(id, "Get 2%", mapOf(a to 349L, b to null))
+        catalog.setDetails(id, "Get 2%", mapOf(a to PriceInput(349L), b to PriceInput(null)))
 
         val known = catalog.findByName("milk")!!
         assertEquals("Get 2%", known.note)
@@ -191,11 +194,29 @@ class RepositoryTest {
         assertNull(known.prices[b])
     }
 
+    @Test fun `a price remembers its size, and changing only the size bumps the timestamp`() = runTest {
+        val a = storeRepo.addStore("Costco", null)
+        val id = catalog.remember("Coffee", null, setOf(a))
+        val oz12 = PackageSize(12.0, SizeUnit.OZ)
+        catalog.update(id, "Coffee", null, setOf(a), null, mapOf(a to PriceInput(899L, oz12)))
+        val first = catalog.findByName("coffee")!!.prices.getValue(a)
+        assertEquals(oz12, first.size)
+
+        Thread.sleep(5)
+        catalog.update(id, "Coffee", null, setOf(a), null, mapOf(a to PriceInput(899L, oz12.copy(amount = 16.0))))
+        val changed = catalog.findByName("coffee")!!.prices.getValue(a)
+        assertEquals(16.0, changed.size!!.amount, 0.0)
+        assert(changed.updatedAt!! > first.updatedAt!!)
+
+        catalog.update(id, "Coffee", null, setOf(a), null, mapOf(a to PriceInput(null, oz12)))
+        assertNull(catalog.findByName("coffee")!!.prices[a])
+    }
+
     @Test fun `removing a store drops its remembered price`() = runTest {
         val a = storeRepo.addStore("Costco", null)
         val b = storeRepo.addStore("ShopRite", null)
         val id = shopping.addToList("Milk", null, null, setOf(a, b))
-        catalog.update(id, "Milk", null, setOf(a, b), null, mapOf(a to 349L, b to 299L))
+        catalog.update(id, "Milk", null, setOf(a, b), null, mapOf(a to PriceInput(349L), b to PriceInput(299L)))
 
         catalog.update(id, "Milk", null, setOf(b), null, emptyMap())
 

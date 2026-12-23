@@ -73,6 +73,10 @@ data class ItemStore(
     val priceCents: Long? = null,
     /** When [priceCents] was last recorded, so the UI can show how stale it is. */
     val priceUpdatedAt: Long? = null,
+    /** How much [priceCents] buys, e.g. 12 of OZ; null when unknown. See PackageSize. */
+    val sizeAmount: Double? = null,
+    /** A SizeUnit name; set together with [sizeAmount]. */
+    val sizeUnit: String? = null,
 )
 
 @Entity(

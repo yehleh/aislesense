@@ -153,6 +153,27 @@ class MigrationTest {
         }
     }
 
+    @Test fun `v6 to v7 keeps prices and adds an empty size`() = runTest {
+        createFromSchema("migration-test-v6", 6).apply {
+            execSQL("INSERT INTO stores (id, name, type, sortIndex, color) VALUES (1, 'Costco', NULL, 0, NULL)")
+            execSQL("INSERT INTO catalog_items (id, name, normalizedName, sectionId, note) VALUES (1, 'Milk', 'milk', NULL, NULL)")
+            execSQL("INSERT INTO item_stores (itemId, storeId, priceCents, priceUpdatedAt) VALUES (1, 1, 349, 1)")
+            close()
+        }
+
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, "migration-test-v6")
+            .addMigrations(*Migrations.ALL)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val price = CatalogRepository(db).findByName("milk")!!.prices.getValue(1L)
+            assertEquals(349L, price.cents)
+            assertNull(price.size)
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun `v2 to v3 keeps catalog items and adds an empty note`() = runTest {
         createFromSchema("migration-test-v2", 2).apply {
             execSQL("INSERT INTO sections (id, name, defaultOrder) VALUES (1, 'Dairy', 0)")

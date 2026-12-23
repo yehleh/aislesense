@@ -1,5 +1,6 @@
 package com.yehleh.aislesense.data.price
 
+import com.yehleh.aislesense.data.repo.PriceInput
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
@@ -28,6 +29,16 @@ object PriceParser {
 
     fun format(cents: Long, locale: Locale = Locale.getDefault()): String =
         NumberFormat.getCurrencyInstance(locale).format(BigDecimal.valueOf(cents, 2))
+
+    /**
+     * Parses a typed price and optional size ("12 oz", "lb", "dozen"). Returns null when either
+     * is filled in but invalid; a blank price yields a PriceInput that clears the price.
+     */
+    fun parseInput(price: String, size: String): PriceInput? {
+        val cents = if (price.isBlank()) null else parseToCents(price) ?: return null
+        val parsedSize = if (size.isBlank()) null else PackageSize.parse(size) ?: return null
+        return PriceInput(cents, parsedSize)
+    }
 
     /** Plain decimal text for an editable field, e.g. 349 -> "3.49" regardless of locale. */
     fun toEditable(cents: Long): String = BigDecimal.valueOf(cents, 2).toPlainString()

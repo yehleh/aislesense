@@ -12,6 +12,7 @@ import com.yehleh.aislesense.data.db.entities.StoreSectionOrder
 import com.yehleh.aislesense.data.repo.CatalogRepository
 import com.yehleh.aislesense.data.repo.ListGrouper
 import com.yehleh.aislesense.data.repo.ListItemUi
+import com.yehleh.aislesense.data.repo.PriceInput
 import com.yehleh.aislesense.data.repo.SectionGroup
 import com.yehleh.aislesense.data.repo.ShoppingRepository
 import com.yehleh.aislesense.data.repo.StoreRepository
@@ -76,7 +77,7 @@ class ListViewModel @Inject constructor(
 
     fun remove(entry: ListEntryRow) = viewModelScope.launch { shopping.remove(entry.id) }
 
-    fun saveDetails(item: ListItemUi, note: String?, prices: Map<Long, Long?>) = viewModelScope.launch {
+    fun saveDetails(item: ListItemUi, note: String?, prices: Map<Long, PriceInput>) = viewModelScope.launch {
         catalog.setDetails(item.entry.itemId, note, prices)
     }
 

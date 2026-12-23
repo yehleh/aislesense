@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -63,7 +62,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,6 +70,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehleh.aislesense.data.db.dao.ListEntryRow
 import com.yehleh.aislesense.data.price.PriceParser
+import com.yehleh.aislesense.data.repo.PriceInput
+import com.yehleh.aislesense.ui.components.StorePriceFields
 import com.yehleh.aislesense.data.repo.ListItemUi
 import com.yehleh.aislesense.feature.add.AddItemSheet
 import com.yehleh.aislesense.feature.settings.LocalShowPrices
@@ -361,12 +361,15 @@ private fun ItemDetailsDialog(
     item: ListItemUi,
     showPrices: Boolean,
     onDismiss: () -> Unit,
-    onSave: (String?, Map<Long, Long?>) -> Unit,
+    onSave: (String?, Map<Long, PriceInput>) -> Unit,
 ) {
     val entry = item.entry
     var note by rememberSaveable(entry.id) { mutableStateOf(entry.note.orEmpty()) }
     var prices by remember(entry.id) {
         mutableStateOf(item.prices.mapValues { (_, price) -> PriceParser.toEditable(price.cents) })
+    }
+    var sizes by remember(entry.id) {
+        mutableStateOf(item.prices.mapValues { (_, price) -> price.size?.format().orEmpty() })
     }
     var invalidPrice by remember { mutableStateOf(false) }
     val showPriceFields = showPrices && item.stores.isNotEmpty()
@@ -391,18 +394,26 @@ private fun ItemDetailsDialog(
                 if (showPriceFields) {
                     Text("Prices", style = MaterialTheme.typography.labelLarge)
                     item.stores.forEach { store ->
-                        OutlinedTextField(
-                            value = prices[store.id].orEmpty(),
-                            onValueChange = {
+                        StorePriceFields(
+                            store = store,
+                            price = prices[store.id].orEmpty(),
+                            size = sizes[store.id].orEmpty(),
+                            onPriceChange = {
                                 prices = prices + (store.id to it)
                                 invalidPrice = false
                             },
-                            label = { Text("Price at ${store.name}") },
-                            placeholder = { Text("3.49") },
-                            singleLine = true,
+                            onSizeChange = {
+                                sizes = sizes + (store.id to it)
+                                invalidPrice = false
+                            },
                             isError = invalidPrice,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    if (invalidPrice) {
+                        Text(
+                            "Enter a price like 3.49 and a size like 12 oz, lb or dozen",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
                         )
                     }
                 }
@@ -410,15 +421,15 @@ private fun ItemDetailsDialog(
         },
         confirmButton = {
             TextButton(onClick = {
-                val typed = if (showPriceFields) {
-                    item.stores.associate { it.id to prices[it.id].orEmpty() }
+                val parsed = if (showPriceFields) {
+                    item.stores.associate { it.id to PriceParser.parseInput(prices[it.id].orEmpty(), sizes[it.id].orEmpty()) }
                 } else {
                     emptyMap()
                 }
-                if (typed.values.any { it.isNotBlank() && PriceParser.parseToCents(it) == null }) {
+                if (parsed.values.any { it == null }) {
                     invalidPrice = true
                 } else {
-                    onSave(note, typed.mapValues { (_, text) -> PriceParser.parseToCents(text) })
+                    onSave(note, parsed.mapValues { it.value!! })
                 }
             }) { Text("Save") }
         },

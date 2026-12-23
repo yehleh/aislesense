@@ -88,6 +88,27 @@ class ListGrouperTest {
         assertEquals(299L, best.second.cents)
     }
 
+    @Test fun `cheapest store compares per unit when sizes are comparable`() {
+        val priced = listOf(
+            ItemStore(1, costco.id, priceCents = 500, sizeAmount = 2.0, sizeUnit = "LB"),
+            ItemStore(1, shoprite.id, priceCents = 399, sizeAmount = 24.0, sizeUnit = "OZ"),
+        )
+        val item = ListGrouper.group(entries.filter { it.id == 1L }, priced, stores, sections, emptyList(), null)
+            .single().items.single()
+        // $2.50/lb at Costco beats $2.66/lb at ShopRite despite the higher sticker price.
+        assertEquals(costco, ListGrouper.cheapestStore(item)!!.first)
+    }
+
+    @Test fun `cheapest store falls back to sticker price when sizes are missing or mixed`() {
+        val priced = listOf(
+            ItemStore(1, costco.id, priceCents = 500, sizeAmount = 2.0, sizeUnit = "LB"),
+            ItemStore(1, shoprite.id, priceCents = 399, sizeAmount = 1.0, sizeUnit = "DOZEN"),
+        )
+        val item = ListGrouper.group(entries.filter { it.id == 1L }, priced, stores, sections, emptyList(), null)
+            .single().items.single()
+        assertEquals(shoprite, ListGrouper.cheapestStore(item)!!.first)
+    }
+
     @Test fun `cheapest store ignores stores without a price`() {
         val priced = listOf(
             ItemStore(1, costco.id, priceCents = 349, priceUpdatedAt = 1),

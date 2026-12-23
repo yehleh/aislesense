@@ -1,6 +1,9 @@
 package com.yehleh.aislesense.data
 
+import com.yehleh.aislesense.data.price.PackageSize
 import com.yehleh.aislesense.data.price.PriceParser
+import com.yehleh.aislesense.data.price.SizeUnit
+import com.yehleh.aislesense.data.repo.PriceInput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -39,5 +42,13 @@ class PriceParserTest {
         assertEquals("3.49", PriceParser.toEditable(349L))
         assertEquals(349L, PriceParser.parseToCents(PriceParser.toEditable(349L)))
         assertEquals(129_999L, PriceParser.parseToCents(PriceParser.toEditable(129_999L)))
+    }
+
+    @Test fun `parses price and optional size together`() {
+        assertEquals(PriceInput(349L, PackageSize(12.0, SizeUnit.OZ)), PriceParser.parseInput("3.49", "12 oz"))
+        assertEquals(PriceInput(349L, null), PriceParser.parseInput("3.49", ""))
+        assertEquals(PriceInput(null, null), PriceParser.parseInput("", ""))
+        assertNull(PriceParser.parseInput("abc", "12 oz"))
+        assertNull(PriceParser.parseInput("3.49", "12 widgets"))
     }
 }

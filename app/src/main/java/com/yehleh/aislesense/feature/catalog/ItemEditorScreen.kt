@@ -34,13 +34,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehleh.aislesense.feature.settings.LocalShowPrices
 import com.yehleh.aislesense.ui.components.SectionDropdown
 import com.yehleh.aislesense.ui.components.StoreChips
+import com.yehleh.aislesense.ui.components.StorePriceFields
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,15 +95,17 @@ fun ItemEditorScreen(onBack: () -> Unit, viewModel: ItemEditorViewModel = hiltVi
             if (showPrices && state.storeIds.isNotEmpty()) {
                 Text("Prices", style = MaterialTheme.typography.labelLarge)
                 stores.filter { it.id in state.storeIds }.forEach { store ->
-                    OutlinedTextField(
-                        value = state.prices[store.id].orEmpty(),
-                        onValueChange = { viewModel.onPriceChange(store.id, it) },
-                        label = { Text("Price at ${store.name}") },
-                        placeholder = { Text("3.49") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.fillMaxWidth(),
+                    StorePriceFields(
+                        store = store,
+                        price = state.prices[store.id].orEmpty(),
+                        size = state.sizes[store.id].orEmpty(),
+                        onPriceChange = { viewModel.onPriceChange(store.id, it) },
+                        onSizeChange = { viewModel.onSizeChange(store.id, it) },
+                        isError = state.priceError != null,
                     )
+                }
+                state.priceError?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
             }
             OutlinedTextField(

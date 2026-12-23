@@ -52,8 +52,11 @@ data class ItemEditorState(
     val storeIds: Set<Long> = emptySet(),
     /** Typed prices by store id; blank means "no price". */
     val prices: Map<Long, String> = emptyMap(),
+    /** Typed sizes ("12 oz") by store id; blank means unknown. */
+    val sizes: Map<Long, String> = emptyMap(),
     val note: String = "",
     val error: String? = null,
+    val priceError: String? = null,
     val done: Boolean = false,
 )
 
@@ -81,6 +84,7 @@ class ItemEditorViewModel @Inject constructor(
                 sectionId = item.sectionId,
                 storeIds = item.storeIds,
                 prices = item.prices.mapValues { (_, price) -> PriceParser.toEditable(price.cents) },
+                sizes = item.prices.mapValues { (_, price) -> price.size?.format().orEmpty() },
                 note = item.note.orEmpty(),
             )
         }
@@ -89,7 +93,9 @@ class ItemEditorViewModel @Inject constructor(
     fun onNameChange(name: String) = _state.update { it.copy(name = name, error = null) }
     fun onSectionChange(id: Long?) = _state.update { it.copy(sectionId = id) }
     fun onPriceChange(storeId: Long, price: String) =
-        _state.update { it.copy(prices = it.prices + (storeId to price), error = null) }
+        _state.update { it.copy(prices = it.prices + (storeId to price), priceError = null) }
+    fun onSizeChange(storeId: Long, size: String) =
+        _state.update { it.copy(sizes = it.sizes + (storeId to size), priceError = null) }
     fun onNoteChange(note: String) = _state.update { it.copy(note = note) }
     fun toggleStore(id: Long) = _state.update {
         it.copy(storeIds = if (id in it.storeIds) it.storeIds - id else it.storeIds + id)
@@ -101,12 +107,12 @@ class ItemEditorViewModel @Inject constructor(
             _state.update { it.copy(error = "Name can't be empty") }
             return
         }
-        val typed = s.storeIds.associateWith { id -> s.prices[id].orEmpty() }
-        if (typed.values.any { it.isNotBlank() && PriceParser.parseToCents(it) == null }) {
-            _state.update { it.copy(error = "Enter a price like 3.49") }
+        val parsed = s.storeIds.associateWith { id -> PriceParser.parseInput(s.prices[id].orEmpty(), s.sizes[id].orEmpty()) }
+        if (parsed.values.any { it == null }) {
+            _state.update { it.copy(priceError = "Enter a price like 3.49 and a size like 12 oz, lb or dozen") }
             return
         }
-        val prices = typed.mapValues { (_, text) -> PriceParser.parseToCents(text) }
+        val prices = parsed.mapValues { it.value!! }
         viewModelScope.launch {
             try {
                 catalog.update(itemId, s.name, s.sectionId, s.storeIds, s.note, prices)

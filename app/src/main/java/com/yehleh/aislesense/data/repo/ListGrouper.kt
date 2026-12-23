@@ -41,9 +41,7 @@ object ListGrouper {
                 ListItemUi(
                     entry = entry,
                     stores = storeIds.mapNotNull { storesById[it] }.sortedBy { it.sortIndex },
-                    prices = links.mapNotNull { link ->
-                        link.priceCents?.let { link.storeId to StorePrice(it, link.priceUpdatedAt) }
-                    }.toMap(),
+                    prices = StorePrice.pricesOf(links),
                 )
             }
             .groupBy { it.entry.sectionId?.takeIf { id -> id in sectionsById } }
@@ -59,14 +57,22 @@ object ListGrouper {
 
     /**
      * The store with the lowest known price for this item, or null when no store has a price.
-     * Ties keep the item's store order, so the first store by sort index wins.
+     * When every priced store has a size of the same kind (all weights, all volumes or all
+     * counts) they are compared per unit, so 12 oz for $3 beats 8 oz for $2.50; otherwise the
+     * sticker prices are compared. Ties keep the item's store order.
      */
     fun cheapestStore(item: ListItemUi): Pair<Store, StorePrice>? =
         cheapestStore(item.stores, item.prices)
 
     fun cheapestStore(stores: List<Store>, prices: Map<Long, StorePrice>): Pair<Store, StorePrice>? =
-        stores.mapNotNull { store -> prices[store.id]?.let { store to it } }
-            .minByOrNull { (_, price) -> price.cents }
+        stores.mapNotNull { store -> prices[store.id]?.let { store to it } }.let { priced ->
+            if (comparablePerUnit(priced.map { it.second })) priced.minByOrNull { it.second.perBase!! }
+            else priced.minByOrNull { it.second.cents }
+        }
+
+    /** True when all [prices] have sizes of one dimension, so their unit prices can be compared. */
+    fun comparablePerUnit(prices: Collection<StorePrice>): Boolean =
+        prices.isNotEmpty() && prices.all { it.size != null } && prices.map { it.size!!.unit.dimension }.distinct().size == 1
 
     /** Orders stores by their count, highest first; ties keep the given order. */
     fun sortByCount(stores: List<Store>, counts: Map<Long, Int>): List<Store> =

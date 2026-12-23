@@ -66,8 +66,8 @@ class CatalogRepository @Inject constructor(private val db: AppDatabase) {
     }
 
     /**
-     * Edits an existing item, including renaming it. [prices] maps a store to its typed price in
-     * cents; a key present with a null value clears that store's price, while an absent key keeps
+     * Edits an existing item, including renaming it. [prices] maps a store to its typed price and
+     * size; a key present with null cents clears that store's price, while an absent key keeps
      * whatever was remembered (so hiding the price UI can't wipe it).
      */
     suspend fun update(
@@ -76,7 +76,7 @@ class CatalogRepository @Inject constructor(private val db: AppDatabase) {
         sectionId: Long?,
         storeIds: Set<Long>,
         note: String? = null,
-        prices: Map<Long, Long?> = emptyMap(),
+        prices: Map<Long, PriceInput> = emptyMap(),
     ) = db.withTransaction {
         val item = requireNotNull(dao.getItem(itemId)) { "Item $itemId not found" }
         val displayName = name.trim().replace(Regex("\\s+"), " ")
@@ -93,9 +93,9 @@ class CatalogRepository @Inject constructor(private val db: AppDatabase) {
 
     /**
      * Quick edit from the list: updates the note and per-store prices without touching the item's
-     * section or stores. Prices follow the same rules as [update]: present null clears, absent keeps.
+     * section or stores. Prices follow the same rules as [update]: present null cents clears, absent keeps.
      */
-    suspend fun setDetails(itemId: Long, note: String?, prices: Map<Long, Long?> = emptyMap()) = db.withTransaction {
+    suspend fun setDetails(itemId: Long, note: String?, prices: Map<Long, PriceInput> = emptyMap()) = db.withTransaction {
         dao.setNote(itemId, cleanNote(note))
         replaceStores(itemId, dao.getItemStores(itemId).map { it.storeId }.toSet(), prices)
     }
@@ -109,19 +109,21 @@ class CatalogRepository @Inject constructor(private val db: AppDatabase) {
      * store in [prices], a changed value bumps the timestamp and a null clears it; stores not in
      * [prices] keep their price untouched.
      */
-    private suspend fun replaceStores(itemId: Long, storeIds: Set<Long>, prices: Map<Long, Long?> = emptyMap()) {
+    private suspend fun replaceStores(itemId: Long, storeIds: Set<Long>, prices: Map<Long, PriceInput> = emptyMap()) {
         val now = System.currentTimeMillis()
         val existing = dao.getItemStores(itemId).associateBy { it.storeId }
         val rows = storeIds.map { storeId ->
             val prev = existing[storeId]
-            val cents = if (prices.containsKey(storeId)) prices[storeId] else prev?.priceCents
+            val input = prices[storeId]
+                ?: return@map prev?.copy(itemId = itemId, storeId = storeId) ?: ItemStore(itemId, storeId)
+            val cents = input.cents
+            val size = input.size.takeIf { cents != null }
             val updatedAt = when {
-                !prices.containsKey(storeId) -> prev?.priceUpdatedAt
                 cents == null -> null
-                prev == null || prev.priceCents != cents -> now
+                prev == null || prev.priceCents != cents || StorePrice.sizeOf(prev) != size -> now
                 else -> prev.priceUpdatedAt
             }
-            ItemStore(itemId, storeId, cents, updatedAt)
+            ItemStore(itemId, storeId, cents, updatedAt, size?.amount, size?.unit?.name)
         }
         dao.clearStores(itemId)
         dao.insertItemStores(rows)
@@ -139,8 +141,5 @@ class CatalogRepository @Inject constructor(private val db: AppDatabase) {
         )
     }
 
-    private fun pricesOf(links: List<ItemStore>): Map<Long, StorePrice> =
-        links.mapNotNull { link ->
-            link.priceCents?.let { link.storeId to StorePrice(it, link.priceUpdatedAt) }
-        }.toMap()
+    private fun pricesOf(links: List<ItemStore>): Map<Long, StorePrice> = StorePrice.pricesOf(links)
 }
