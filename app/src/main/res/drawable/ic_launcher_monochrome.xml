@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Single-color silhouette for Android 13+ themed icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Tote handle -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M40.5,45 L40.5,35.5 C40.5,28.0 46.5,22 54,22 C61.5,22 67.5,28.0 67.5,35.5 L67.5,45 L62,45 L62,35.5 C62,31.1 58.4,27.5 54,27.5 C49.6,27.5 46,31.1 46,35.5 L46,45 Z" />
+
+    <!-- Bag body with checklist cutouts via evenOdd -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M27,42 L81,42 C82.5,42 83.6,43.3 83.4,44.8 L79.5,76.5 C79.0,80.2 75.9,83 72.1,83 L35.9,83 C32.1,83 29.0,80.2 28.5,76.5 L24.6,44.8 C24.4,43.3 25.5,42 27,42 Z M34.9,53 A3.6,3.6 0 1,0 42.1,53 A3.6,3.6 0 1,0 34.9,53 Z M47.7,50.8 H67.8 A2.2,2.2 0 0,1 70.0,53 A2.2,2.2 0 0,1 67.8,55.2 H47.7 A2.2,2.2 0 0,1 45.5,53 A2.2,2.2 0 0,1 47.7,50.8 Z M34.9,63 A3.6,3.6 0 1,0 42.1,63 A3.6,3.6 0 1,0 34.9,63 Z M47.7,60.8 H67.8 A2.2,2.2 0 0,1 70.0,63 A2.2,2.2 0 0,1 67.8,65.2 H47.7 A2.2,2.2 0 0,1 45.5,63 A2.2,2.2 0 0,1 47.7,60.8 Z M34.9,73 A3.6,3.6 0 1,0 42.1,73 A3.6,3.6 0 1,0 34.9,73 Z M47.7,70.8 H67.8 A2.2,2.2 0 0,1 70.0,73 A2.2,2.2 0 0,1 67.8,75.2 H47.7 A2.2,2.2 0 0,1 45.5,73 A2.2,2.2 0 0,1 47.7,70.8 Z" />
+</vector>
