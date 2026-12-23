@@ -15,8 +15,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import okhttp3.OkHttpClient
-import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
 @Module
@@ -32,18 +30,8 @@ object AppModule {
             .build()
 
     @Provides
-    @Singleton
-    fun provideOkHttp(): OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        // A healthy model reads a list in a few seconds; past this, try the next model instead of waiting.
-        .callTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .build()
-
-    @Provides
     fun provideGeminiConfig(): GeminiConfig =
         GeminiConfig(
-            apiKey = BuildConfig.GEMINI_API_KEY,
             models = BuildConfig.GEMINI_MODELS.split(',').map { it.trim() }.filter { it.isNotEmpty() },
         )
 }

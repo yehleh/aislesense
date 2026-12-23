@@ -121,7 +121,7 @@ fun ScanScreen(onBack: () -> Unit, viewModel: ScanViewModel = hiltViewModel()) {
             when {
                 !state.configured -> Message(
                     title = "Photo reading isn't set up",
-                    body = "Add GEMINI_API_KEY to local.properties (get a free key at aistudio.google.com/apikey), then rebuild the app.",
+                    body = "Add app/google-services.json with Firebase AI Logic enabled, then rebuild the app.",
                 )
                 else -> when (val phase = state.phase) {
                     ScanPhase.Collecting, ScanPhase.Done -> CollectPhotos(

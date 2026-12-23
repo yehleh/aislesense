@@ -9,6 +9,10 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+if (file("google-services.json").exists()) {
+    apply(plugin = libs.plugins.google.services.get().pluginId)
+}
+
 val localProps = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
@@ -24,13 +28,12 @@ android {
         versionCode = 1
         versionName = "0.1.0"
 
-        buildConfigField("String", "GEMINI_API_KEY", "\"${localProps.getProperty("GEMINI_API_KEY", "")}\"")
         // Lite models read a list in ~1.5s; full Flash "thinks" first and took ~15s for the same result.
         // Comma-separated: later models are fallbacks when earlier ones are overloaded.
         buildConfigField(
             "String",
             "GEMINI_MODELS",
-            "\"${localProps.getProperty("GEMINI_MODELS", "gemini-flash-lite-latest,gemini-2.5-flash-lite")}\"",
+            "\"${localProps.getProperty("GEMINI_MODELS", "gemini-3.5-flash-lite,gemini-3.8-flash")}\"",
         )
     }
 
@@ -85,12 +88,14 @@ dependencies {
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.okhttp)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.ai)
+    implementation(libs.firebase.appcheck.playintegrity)
+    debugImplementation(libs.firebase.appcheck.debug)
     implementation(libs.coil.compose)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.okhttp.mockwebserver)
 }

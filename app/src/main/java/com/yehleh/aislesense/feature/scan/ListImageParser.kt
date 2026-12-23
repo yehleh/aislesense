@@ -22,7 +22,7 @@ sealed class ScanException(message: String) : Exception(message) {
     /** Worth retrying with another model: the problem is load on Google's side, not the request. */
     open val isTransient: Boolean get() = false
 
-    class NotConfigured : ScanException("Photo reading isn't set up. Add GEMINI_API_KEY to local.properties and rebuild.")
+    class NotConfigured : ScanException("Photo reading isn't set up. Add app/google-services.json and rebuild.")
     class RateLimited : ScanException("Too many requests right now. Wait a minute and try again.") {
         override val isTransient get() = true
     }

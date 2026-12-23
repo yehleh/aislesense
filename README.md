@@ -16,15 +16,17 @@ All data is stored on the device in a Room database. The only network call is th
 
 ## Setup
 
-Gemini is only needed for scanning; the rest of the app works without it. To turn it on, get an API key from [Google AI Studio](https://aistudio.google.com/apikey) and add it to `local.properties` (this file is gitignored):
+Gemini is only needed for scanning; the rest of the app works without it. Scanning uses Firebase AI Logic (Gemini Developer API) + App Check so no API key ships in the app:
+
+1. Create a Firebase project, register Android package `com.yehleh.aislesense`, and download `google-services.json` to `app/google-services.json` (this file is gitignored).
+2. In Firebase Console, enable **AI Services → AI Logic → Gemini Developer API**.
+3. For debug builds with App Check enabled, copy the debug token printed in Logcat (`DebugAppCheckProvider`) into **App Check → Apps → Manage debug tokens**.
+
+Optional: override the model fallback list in `local.properties` (gitignored) and rebuild:
 
 ```properties
-GEMINI_API_KEY=your-key-here
-# Optional: models to try in order. Later ones are used when earlier ones are overloaded.
-# GEMINI_MODELS=gemini-flash-lite-latest,gemini-2.5-flash-lite
+# GEMINI_MODELS=gemini-3.5-flash-lite,gemini-3.8-flash
 ```
-
-Rebuild after changing either value; they're compiled into `BuildConfig`.
 
 ## Build and test
 
@@ -47,4 +49,4 @@ app/src/main/java/com/yehleh/aislesense/
 app/schemas/      Exported Room schemas, used by migration tests
 ```
 
-Built with Jetpack Compose, Material 3, Room, Hilt, OkHttp and kotlinx.serialization.
+Built with Jetpack Compose, Material 3, Room, Hilt, Firebase AI Logic and kotlinx.serialization.
