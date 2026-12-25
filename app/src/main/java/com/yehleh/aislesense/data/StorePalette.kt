@@ -23,6 +23,23 @@ object StorePalette {
         0xFFC0CA33, // lime
     ).map { it.toInt() }
 
+    val COLOR_NAMES: List<String> = listOf(
+        "Blue",
+        "Red",
+        "Green",
+        "Orange",
+        "Purple",
+        "Teal",
+        "Yellow",
+        "Pink",
+        "Indigo",
+        "Cyan",
+        "Brown",
+        "Lime",
+    )
+
+    fun nameOf(argb: Int): String = COLORS.indexOf(argb).takeIf { it >= 0 }?.let { COLOR_NAMES[it] } ?: "Color"
+
     const val DARK_TEXT: Int = 0xFF1C1B1F.toInt()
     const val LIGHT_TEXT: Int = 0xFFFFFFFF.toInt()
 

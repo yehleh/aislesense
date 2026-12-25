@@ -27,8 +27,13 @@ class StorePaletteTest {
         }
     }
 
-    @Test fun `palette colors are distinct`() {
+    @Test fun `palette colors are distinct and named`() {
         assertEquals(StorePalette.COLORS.size, StorePalette.COLORS.toSet().size)
+        assertEquals(StorePalette.COLORS.size, StorePalette.COLOR_NAMES.size)
+        StorePalette.COLORS.forEach { argb ->
+            assertTrue(StorePalette.nameOf(argb).isNotBlank())
+        }
+        assertEquals("Blue", StorePalette.nameOf(StorePalette.COLORS.first()))
     }
 
     @Test fun `new stores get the first unused color and cycle once all are taken`() {

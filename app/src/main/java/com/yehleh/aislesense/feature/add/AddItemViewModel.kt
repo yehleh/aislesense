@@ -89,6 +89,12 @@ class AddItemViewModel @Inject constructor(
         it.copy(storeIds = ids, userEdited = true)
     }
 
+    /** Clears any in-progress draft and confirmation hint when the sheet is closed. */
+    fun reset() {
+        lookupJob?.cancel()
+        _form.value = AddItemForm()
+    }
+
     /** Adds the item and resets the form so the next item can be typed right away. */
     fun submit() {
         val f = _form.value

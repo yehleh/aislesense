@@ -43,12 +43,22 @@ class SectionOrderViewModel @Inject constructor(
     }
 
     fun move(index: Int, delta: Int) {
-        val current = sections.value.toMutableList()
+        val current = sections.value
         val target = index + delta
         if (index !in current.indices || target !in current.indices) return
-        current.add(target, current.removeAt(index))
-        viewModelScope.launch { repo.setSectionOrder(storeId, current.map { it.id }) }
+        val updated = current.moved(index, target)
+        viewModelScope.launch { repo.setSectionOrder(storeId, updated.map { it.id }) }
+    }
+
+    fun reorder(sectionIds: List<Long>) {
+        if (sectionIds.isEmpty()) return
+        viewModelScope.launch { repo.setSectionOrder(storeId, sectionIds) }
     }
 
     fun reset() = viewModelScope.launch { repo.resetSectionOrder(storeId) }
+}
+
+internal fun <T> List<T>.moved(fromIndex: Int, toIndex: Int): List<T> {
+    if (fromIndex == toIndex || fromIndex !in indices || toIndex !in indices) return this
+    return toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
 }

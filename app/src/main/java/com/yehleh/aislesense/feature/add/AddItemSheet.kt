@@ -54,7 +54,12 @@ fun AddItemSheet(onDismiss: () -> Unit, viewModel: AddItemViewModel = hiltViewMo
     // Keep the cursor in the name field after each add for quick entry.
     LaunchedEffect(form.lastAdded) { if (form.lastAdded != null) nameFocus.requestFocus() }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    val dismiss = {
+        viewModel.reset()
+        onDismiss()
+    }
+
+    ModalBottomSheet(onDismissRequest = dismiss, sheetState = sheetState) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -113,7 +118,7 @@ fun AddItemSheet(onDismiss: () -> Unit, viewModel: AddItemViewModel = hiltViewMo
             StoreChips(stores, form.storeIds, viewModel::toggleStore)
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onDismiss) { Text("Done") }
+                TextButton(onClick = dismiss) { Text("Done") }
                 Button(onClick = viewModel::submit, enabled = form.name.isNotBlank()) { Text("Add") }
             }
         }

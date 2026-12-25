@@ -2,13 +2,14 @@ package com.yehleh.aislesense.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -22,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehleh.aislesense.data.StorePalette
@@ -67,22 +70,24 @@ fun StoreDot(store: Store, size: Dp = 10.dp) {
 @Composable
 fun ColorSwatches(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     FlowRow(
-        modifier = modifier,
+        modifier = modifier.selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         StorePalette.COLORS.forEach { argb ->
             val isSelected = argb == selected
+            val colorName = StorePalette.nameOf(argb)
             Box(
                 Modifier
                     .size(36.dp)
                     .clip(CircleShape)
                     .background(Color(argb))
                     .then(if (isSelected) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
-                    .clickable(role = Role.RadioButton, onClickLabel = "Choose color") { onSelect(argb) },
+                    .semantics { contentDescription = colorName }
+                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(argb) }),
                 contentAlignment = Alignment.Center,
             ) {
-                if (isSelected) Icon(Icons.Default.Check, contentDescription = "Selected", tint = Color(StorePalette.onColor(argb)))
+                if (isSelected) Icon(Icons.Default.Check, contentDescription = null, tint = Color(StorePalette.onColor(argb)))
             }
         }
     }

@@ -62,6 +62,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -158,6 +160,7 @@ fun ListScreen(
                     onClick = { showAdd = true },
                     icon = { Icon(Icons.Default.Add, null) },
                     text = { Text("Add item") },
+                    modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Add item" },
                 )
             }
         },
