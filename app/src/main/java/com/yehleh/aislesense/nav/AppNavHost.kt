@@ -33,12 +33,14 @@ import com.yehleh.aislesense.feature.settings.LocalShowPrices
 import com.yehleh.aislesense.feature.settings.SettingsScreen
 import com.yehleh.aislesense.feature.settings.SettingsViewModel
 import com.yehleh.aislesense.feature.stores.SectionOrderScreen
+import com.yehleh.aislesense.feature.stores.SectionsScreen
 import com.yehleh.aislesense.feature.stores.StoresScreen
 
 object Routes {
     const val LIST = "list"
     const val CATALOG = "catalog"
     const val STORES = "stores"
+    const val SECTIONS = "sections"
     const val SCAN = "scan"
     const val SETTINGS = "settings"
     const val ITEM_EDITOR = "item/{itemId}"
@@ -106,7 +108,13 @@ fun AppNavHost(
                     CatalogScreen(onEditItem = { navController.navigate(Routes.itemEditor(it)) })
                 }
                 composable(Routes.STORES) {
-                    StoresScreen(onEditSectionOrder = { navController.navigate(Routes.sectionOrder(it)) })
+                    StoresScreen(
+                        onEditSectionOrder = { navController.navigate(Routes.sectionOrder(it)) },
+                        onManageSections = { navController.navigate(Routes.SECTIONS) },
+                    )
+                }
+                composable(Routes.SECTIONS) {
+                    SectionsScreen(onBack = { navController.popBackStack() })
                 }
                 composable(Routes.SCAN) {
                     ScanScreen(onBack = { navController.popBackStack() })

@@ -5,6 +5,7 @@ import com.yehleh.aislesense.data.price.PackageSize
 import com.yehleh.aislesense.data.price.SizeUnit
 import com.yehleh.aislesense.data.repo.CatalogRepository
 import com.yehleh.aislesense.data.repo.DuplicateItemNameException
+import com.yehleh.aislesense.data.repo.DuplicateSectionNameException
 import com.yehleh.aislesense.data.repo.PriceInput
 import com.yehleh.aislesense.data.repo.ShoppingRepository
 import com.yehleh.aislesense.data.repo.StoreRepository
@@ -255,6 +256,110 @@ class RepositoryTest {
 
         storeRepo.resetSectionOrder(store)
         assertEquals(sections.map { it.id }, storeRepo.observeSectionOrder(store).first().map { it.id })
+    }
+
+    @Test fun `adding a global section places it just before Other`() = runTest {
+        val id = storeRepo.addSection("  Pet   Supplies ")
+        val sections = storeRepo.getSections()
+        assertEquals("Pet Supplies", sections[sections.lastIndex - 1].name)
+        assertEquals(id, sections[sections.lastIndex - 1].id)
+        assertEquals("Other", sections.last().name)
+    }
+
+    @Test(expected = DuplicateSectionNameException::class)
+    fun `adding a duplicate section name is rejected case-insensitively`() = runTest {
+        storeRepo.addSection("dairy")
+    }
+
+    @Test fun `renaming a section updates its name and rejects duplicates`() = runTest {
+        val id = storeRepo.addSection("Pet")
+        storeRepo.renameSection(id, "Pet Supplies")
+        assertEquals("Pet Supplies", storeRepo.getSections().first { it.id == id }.name)
+
+        var threw = false
+        try {
+            storeRepo.renameSection(id, "DAIRY")
+        } catch (_: DuplicateSectionNameException) {
+            threw = true
+        }
+        assertTrue(threw)
+    }
+
+    @Test fun `deleting a section reassigns its items to Other and removes store order rows`() = runTest {
+        val store = storeRepo.addStore("Costco", null)
+        val petId = storeRepo.addSection("Pet")
+        val otherId = storeRepo.otherSectionId()!!
+        shopping.addToList("Dog food", null, petId, setOf(store))
+        storeRepo.setSectionHidden(store, petId, hidden = true)
+
+        storeRepo.deleteSection(petId)
+
+        assertFalse(storeRepo.getSections().any { it.id == petId })
+        assertEquals(otherId, catalog.findByName("dog food")!!.sectionId)
+        assertFalse(storeRepo.observeStoreSections(store).first().hidden.any { it.id == petId })
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `Other section cannot be deleted`() = runTest {
+        storeRepo.deleteSection(storeRepo.otherSectionId()!!)
+    }
+
+    @Test fun `restoring defaults only adds missing defaults and keeps custom sections`() = runTest {
+        val store = storeRepo.addStore("Aldi", null)
+        val deli = storeRepo.getSections().first { it.name == "Deli" }.id
+        val bakery = storeRepo.getSections().first { it.name == "Bakery" }.id
+        val pet = storeRepo.addSection("Pet")
+        storeRepo.setSectionHidden(store, pet, hidden = true)
+
+        assertEquals(0, storeRepo.restoreDefaultSections())
+
+        storeRepo.deleteSection(deli)
+        storeRepo.deleteSection(bakery)
+        assertEquals(2, storeRepo.restoreDefaultSections())
+
+        val names = storeRepo.getSections().map { it.name }
+        assertTrue("Deli" in names)
+        assertTrue("Bakery" in names)
+        assertTrue("Pet" in names)
+        assertEquals("Other", names.last())
+        // Existing per-store customizations stay intact.
+        assertEquals(listOf(pet), storeRepo.observeStoreSections(store).first().hidden.map { it.id })
+        assertEquals(0, storeRepo.restoreDefaultSections())
+    }
+
+    @Test fun `hiding sections is per store, survives reordering, and clears on reset`() = runTest {
+        val cvs = storeRepo.addStore("CVS", "Pharmacy")
+        val aldi = storeRepo.addStore("Aldi", "Grocery")
+        val deli = storeRepo.getSections().first { it.name == "Deli" }.id
+        val meat = storeRepo.getSections().first { it.name == "Meat & Fish" }.id
+
+        storeRepo.setSectionHidden(cvs, deli, hidden = true)
+        storeRepo.setSectionHidden(cvs, meat, hidden = true)
+
+        val cvsSplit = storeRepo.observeStoreSections(cvs).first()
+        assertEquals(setOf(deli, meat), cvsSplit.hidden.map { it.id }.toSet())
+        assertFalse(cvsSplit.visible.any { it.id == deli || it.id == meat })
+        // Other stores are unaffected.
+        assertTrue(storeRepo.observeStoreSections(aldi).first().hidden.isEmpty())
+
+        // Reordering visible sections keeps hidden sections hidden.
+        val reversedVisible = cvsSplit.visible.reversed().map { it.id }
+        storeRepo.setSectionOrder(cvs, reversedVisible)
+        val afterReorder = storeRepo.observeStoreSections(cvs).first()
+        assertEquals(reversedVisible, afterReorder.visible.map { it.id })
+        assertEquals(setOf(deli, meat), afterReorder.hidden.map { it.id }.toSet())
+
+        // Unhiding moves a section back to visible.
+        storeRepo.setSectionHidden(cvs, deli, hidden = false)
+        val afterShow = storeRepo.observeStoreSections(cvs).first()
+        assertEquals(listOf(meat), afterShow.hidden.map { it.id })
+        assertEquals(deli, afterShow.visible.last().id)
+
+        // Reset restores default order and unhides everything.
+        storeRepo.resetSectionOrder(cvs)
+        val afterReset = storeRepo.observeStoreSections(cvs).first()
+        assertTrue(afterReset.hidden.isEmpty())
+        assertEquals(storeRepo.getSections().map { it.id }, afterReset.visible.map { it.id })
     }
 
     @Test fun `new stores get distinct colors and keep a chosen one`() = runTest {

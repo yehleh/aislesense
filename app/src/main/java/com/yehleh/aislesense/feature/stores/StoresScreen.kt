@@ -53,7 +53,11 @@ import com.yehleh.aislesense.ui.components.StoreDot
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StoresScreen(onEditSectionOrder: (Long) -> Unit, viewModel: StoresViewModel = hiltViewModel()) {
+fun StoresScreen(
+    onEditSectionOrder: (Long) -> Unit,
+    onManageSections: () -> Unit,
+    viewModel: StoresViewModel = hiltViewModel(),
+) {
     val stores by viewModel.stores.collectAsStateWithLifecycle()
     // null = closed; Store(id = 0) = adding a new store.
     var editing by remember { mutableStateOf<Store?>(null) }
@@ -69,6 +73,9 @@ fun StoresScreen(onEditSectionOrder: (Long) -> Unit, viewModel: StoresViewModel 
                         Text("Stores")
                         DevBadge()
                     }
+                },
+                actions = {
+                    TextButton(onClick = onManageSections) { Text("Sections") }
                 },
             )
         },

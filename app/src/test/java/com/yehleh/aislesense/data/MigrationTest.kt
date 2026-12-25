@@ -174,6 +174,29 @@ class MigrationTest {
         }
     }
 
+    @Test fun `v7 to v8 keeps store section order and marks rows visible`() = runTest {
+        createFromSchema("migration-test-v7", 7).apply {
+            execSQL("INSERT INTO sections (id, name, defaultOrder) VALUES (1, 'Produce', 0)")
+            execSQL("INSERT INTO sections (id, name, defaultOrder) VALUES (2, 'Dairy', 1)")
+            execSQL("INSERT INTO stores (id, name, type, sortIndex, color) VALUES (1, 'Costco', NULL, 0, NULL)")
+            execSQL("INSERT INTO store_section_order (storeId, sectionId, position) VALUES (1, 2, 0)")
+            execSQL("INSERT INTO store_section_order (storeId, sectionId, position) VALUES (1, 1, 1)")
+            close()
+        }
+
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, "migration-test-v7")
+            .addMigrations(*Migrations.ALL)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val rows = db.sectionDao().observeStoreOrder(1).first().sortedBy { it.position }
+            assertEquals(listOf(2L, 1L), rows.map { it.sectionId })
+            assertEquals(listOf(false, false), rows.map { it.hidden })
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun `v2 to v3 keeps catalog items and adds an empty note`() = runTest {
         createFromSchema("migration-test-v2", 2).apply {
             execSQL("INSERT INTO sections (id, name, defaultOrder) VALUES (1, 'Dairy', 0)")

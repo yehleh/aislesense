@@ -75,6 +75,23 @@ class ListGrouperTest {
         assertEquals(listOf("Produce", "Dairy", "Snacks", "Unsorted"), names(costco.id, orders).map { it.first })
     }
 
+    @Test fun `store view sorts hidden sections after visible ones and before unsorted`() {
+        val orders = listOf(
+            StoreSectionOrder(costco.id, produce.id, 0, hidden = true),
+            StoreSectionOrder(costco.id, snacks.id, 0, hidden = false),
+            // Dairy has no row -> unranked visible, should still come before hidden Produce.
+        )
+        assertEquals(
+            listOf("Snacks", "Dairy", "Produce", "Unsorted"),
+            names(costco.id, orders).map { it.first },
+        )
+        // All view ignores per-store hiding.
+        assertEquals(
+            listOf("Produce", "Dairy", "Snacks", "Unsorted"),
+            names(null, orders).map { it.first },
+        )
+    }
+
     @Test fun `cheapest store is the one with the lowest known price`() {
         val priced = listOf(
             ItemStore(1, costco.id, priceCents = 349, priceUpdatedAt = 1),

@@ -37,6 +37,12 @@ interface StoreDao {
     suspend fun delete(id: Long)
 }
 
+/** Number of catalog items currently assigned to a section. */
+data class SectionItemCount(
+    val sectionId: Long,
+    val count: Int,
+)
+
 @Dao
 interface SectionDao {
     @Query("SELECT * FROM sections ORDER BY defaultOrder")
@@ -45,11 +51,38 @@ interface SectionDao {
     @Query("SELECT * FROM sections ORDER BY defaultOrder")
     suspend fun getSections(): List<Section>
 
+    @Query("SELECT * FROM sections WHERE id = :id")
+    suspend fun getSection(id: Long): Section?
+
+    @Query("SELECT * FROM sections WHERE name = :name COLLATE NOCASE LIMIT 1")
+    suspend fun getSectionByName(name: String): Section?
+
+    @Query("SELECT COALESCE(MAX(defaultOrder), -1) + 1 FROM sections")
+    suspend fun nextDefaultOrder(): Int
+
+    @Insert
+    suspend fun insertSection(section: Section): Long
+
+    @Update
+    suspend fun updateSection(section: Section)
+
+    @Query("DELETE FROM sections WHERE id = :id")
+    suspend fun deleteSection(id: Long)
+
+    @Query("SELECT sectionId, COUNT(*) AS count FROM catalog_items WHERE sectionId IS NOT NULL GROUP BY sectionId")
+    fun observeItemCounts(): Flow<List<SectionItemCount>>
+
+    @Query("UPDATE catalog_items SET sectionId = :targetSectionId WHERE sectionId = :sourceSectionId")
+    suspend fun reassignItems(sourceSectionId: Long, targetSectionId: Long?)
+
     @Query("SELECT * FROM store_section_order")
     fun observeAllStoreOrders(): Flow<List<StoreSectionOrder>>
 
     @Query("SELECT * FROM store_section_order WHERE storeId = :storeId")
     fun observeStoreOrder(storeId: Long): Flow<List<StoreSectionOrder>>
+
+    @Query("SELECT * FROM store_section_order WHERE storeId = :storeId")
+    suspend fun getStoreOrder(storeId: Long): List<StoreSectionOrder>
 
     @Query("DELETE FROM store_section_order WHERE storeId = :storeId")
     suspend fun clearStoreOrder(storeId: Long)

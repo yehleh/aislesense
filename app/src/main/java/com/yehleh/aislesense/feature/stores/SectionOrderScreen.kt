@@ -5,18 +5,22 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -49,23 +53,26 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
-/** Lets the user match a store's aisle layout, so the list for that store reads in walking order. */
+/** Lets the user match a store's aisle layout and hide sections that don't apply to it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SectionOrderScreen(onBack: () -> Unit, viewModel: SectionOrderViewModel = hiltViewModel()) {
-    val sections by viewModel.sections.collectAsStateWithLifecycle()
+    val storeSections by viewModel.storeSections.collectAsStateWithLifecycle()
+    val visibleSections = storeSections.visible
+    val hiddenSections = storeSections.hidden
     val storeName by viewModel.storeName.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
+    var addingSection by remember { mutableStateOf(false) }
 
     // Hold local order while dragging so rows swap at 60fps and commit once on drop.
-    var ordered by remember { mutableStateOf(sections) }
+    var ordered by remember { mutableStateOf(visibleSections) }
     var draggingId by remember { mutableStateOf<Long?>(null) }
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
 
-    LaunchedEffect(sections, draggingId) {
-        if (draggingId == null) ordered = sections
+    LaunchedEffect(visibleSections, draggingId) {
+        if (draggingId == null) ordered = visibleSections
     }
 
     Scaffold(
@@ -73,18 +80,27 @@ fun SectionOrderScreen(onBack: () -> Unit, viewModel: SectionOrderViewModel = hi
             TopAppBar(
                 title = { Text(if (storeName.isEmpty()) "Section order" else "$storeName aisles") },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-                actions = { TextButton(onClick = { viewModel.reset() }) { Text("Reset") } },
+                actions = {
+                    IconButton(onClick = { addingSection = true }) {
+                        Icon(Icons.Default.Add, contentDescription = "Add section")
+                    }
+                    TextButton(onClick = { viewModel.reset() }) { Text("Reset") }
+                },
             )
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             Text(
-                "Drag handles or use arrows to order sections the way you walk through this store.",
+                "Drag handles or use arrows to order sections the way you walk through this store. Hide sections this store doesn't have.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
-            LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(bottom = 24.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
                 itemsIndexed(ordered, key = { _, s -> s.id }) { index, section ->
                     val isDragging = draggingId == section.id
                     Surface(
@@ -129,7 +145,7 @@ fun SectionOrderScreen(onBack: () -> Unit, viewModel: SectionOrderViewModel = hi
                                                         onDragCancel = {
                                                             draggingId = null
                                                             dragOffsetY = 0f
-                                                            ordered = sections
+                                                            ordered = visibleSections
                                                         },
                                                         onDrag = { change, dragAmount ->
                                                             change.consume()
@@ -141,8 +157,16 @@ fun SectionOrderScreen(onBack: () -> Unit, viewModel: SectionOrderViewModel = hi
                                                                 ?: return@detectDragGestures
                                                             val itemCenter = itemInfo.offset + itemInfo.size / 2f + dragOffsetY
 
-                                                            val nextInfo = visible.firstOrNull { it.index == currentIndex + 1 }
-                                                            val prevInfo = visible.firstOrNull { it.index == currentIndex - 1 }
+                                                            val nextInfo = if (currentIndex < ordered.lastIndex) {
+                                                                visible.firstOrNull { it.index == currentIndex + 1 }
+                                                            } else {
+                                                                null
+                                                            }
+                                                            val prevInfo = if (currentIndex > 0) {
+                                                                visible.firstOrNull { it.index == currentIndex - 1 }
+                                                            } else {
+                                                                null
+                                                            }
                                                             if (nextInfo != null && itemCenter > nextInfo.offset + nextInfo.size / 2f) {
                                                                 ordered = ordered.moved(currentIndex, currentIndex + 1)
                                                                 dragOffsetY -= nextInfo.size
@@ -179,7 +203,7 @@ fun SectionOrderScreen(onBack: () -> Unit, viewModel: SectionOrderViewModel = hi
                                     }
                                 },
                                 trailingContent = {
-                                    Row {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
                                         IconButton(
                                             onClick = {
                                                 viewModel.move(index, -1)
@@ -190,6 +214,7 @@ fun SectionOrderScreen(onBack: () -> Unit, viewModel: SectionOrderViewModel = hi
                                                 }
                                             },
                                             enabled = index > 0,
+                                            modifier = Modifier.size(40.dp),
                                         ) {
                                             Icon(Icons.Default.KeyboardArrowUp, "Move ${section.name} up")
                                         }
@@ -199,13 +224,72 @@ fun SectionOrderScreen(onBack: () -> Unit, viewModel: SectionOrderViewModel = hi
                                                 val target = (index + 1).coerceAtMost(ordered.lastIndex)
                                                 val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index
                                                 if (lastVisible != null && target >= lastVisible) {
-                                                    scope.launch { listState.animateScrollToItem((listState.firstVisibleItemIndex + 1).coerceAtMost(ordered.lastIndex)) }
+                                                    scope.launch {
+                                                        listState.animateScrollToItem((listState.firstVisibleItemIndex + 1).coerceAtMost(ordered.lastIndex))
+                                                    }
                                                 }
                                             },
                                             enabled = index < ordered.lastIndex,
+                                            modifier = Modifier.size(40.dp),
                                         ) {
                                             Icon(Icons.Default.KeyboardArrowDown, "Move ${section.name} down")
                                         }
+                                        IconButton(
+                                            onClick = { viewModel.hide(section.id) },
+                                            modifier = Modifier.size(40.dp),
+                                        ) {
+                                            Icon(
+                                                Icons.Default.VisibilityOff,
+                                                contentDescription = "Hide ${section.name}",
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
+                                },
+                            )
+                            HorizontalDivider()
+                        }
+                    }
+                }
+
+                if (ordered.isEmpty() && hiddenSections.isNotEmpty()) {
+                    item(key = "all-hidden-note") {
+                        Text(
+                            "All sections are hidden for this store.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        )
+                    }
+                }
+
+                if (hiddenSections.isNotEmpty()) {
+                    item(key = "hidden-header") {
+                        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp)) {
+                            Text(
+                                "Not in this store (${hiddenSections.size})",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                "Hidden from this store's aisles. Tap + to add back.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    items(hiddenSections, key = { "hidden-${it.id}" }) { section ->
+                        Column(Modifier.animateItem()) {
+                            ListItem(
+                                headlineContent = {
+                                    Text(
+                                        section.name,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                },
+                                trailingContent = {
+                                    IconButton(onClick = { viewModel.show(section.id) }) {
+                                        Icon(Icons.Default.Add, contentDescription = "Show ${section.name}")
                                     }
                                 },
                             )
@@ -215,5 +299,17 @@ fun SectionOrderScreen(onBack: () -> Unit, viewModel: SectionOrderViewModel = hi
                 }
             }
         }
+    }
+
+    if (addingSection) {
+        SectionNameDialog(
+            title = "Add section",
+            initialName = "",
+            confirmLabel = "Add",
+            onDismiss = { addingSection = false },
+            onSave = { name, onError ->
+                viewModel.addSection(name, onSuccess = { addingSection = false }, onError = onError)
+            },
+        )
     }
 }

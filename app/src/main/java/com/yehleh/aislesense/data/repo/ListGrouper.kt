@@ -24,13 +24,15 @@ object ListGrouper {
         val storesById = stores.associateBy { it.id }
         val linksByItem = itemStores.groupBy { it.itemId }
         val sectionsById = sections.associateBy { it.id }
-        val orderForStore = storeFilter?.let { id ->
-            storeOrders.filter { it.storeId == id }.associate { it.sectionId to it.position }
-        }.orEmpty()
+        val storeRows = storeFilter?.let { id -> storeOrders.filter { it.storeId == id } }.orEmpty()
+        val orderForStore = storeRows.filterNot { it.hidden }.associate { it.sectionId to it.position }
+        val hiddenForStore = storeRows.filter { it.hidden }.map { it.sectionId }.toSet()
 
         fun sectionRank(sectionId: Long?): Int {
             if (sectionId == null) return Int.MAX_VALUE
-            return orderForStore[sectionId] ?: sectionsById[sectionId]?.defaultOrder?.plus(10_000) ?: Int.MAX_VALUE - 1
+            val defaultOrder = sectionsById[sectionId]?.defaultOrder ?: return Int.MAX_VALUE - 1
+            if (sectionId in hiddenForStore) return 20_000 + defaultOrder
+            return orderForStore[sectionId] ?: (10_000 + defaultOrder)
         }
 
         return entries

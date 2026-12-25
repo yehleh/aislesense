@@ -1,5 +1,6 @@
 package com.yehleh.aislesense.data.db.entities
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -23,7 +24,7 @@ data class Section(
     val defaultOrder: Int,
 )
 
-/** A store's own aisle order for a section. Sections without a row fall back to [Section.defaultOrder]. */
+/** A store's own aisle order (and visibility) for a section. Sections without a row fall back to [Section.defaultOrder]. */
 @Entity(
     tableName = "store_section_order",
     primaryKeys = ["storeId", "sectionId"],
@@ -37,6 +38,8 @@ data class StoreSectionOrder(
     val storeId: Long,
     val sectionId: Long,
     val position: Int,
+    @ColumnInfo(defaultValue = "0")
+    val hidden: Boolean = false,
 )
 
 /** Everything the app remembers about an item, independent of whether it is on the list right now. */

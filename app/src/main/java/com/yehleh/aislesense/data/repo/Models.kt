@@ -61,5 +61,21 @@ data class SectionGroup(
     val items: List<ListItemUi>,
 )
 
+/** A store's sections split into active (in walking order) and hidden (excluded from this store). */
+data class StoreSections(
+    val visible: List<Section>,
+    val hidden: List<Section>,
+)
+
+data class SectionWithCount(
+    val section: Section,
+    val itemCount: Int,
+    /** True for the catch-all "Other" section, which cannot be renamed or deleted. */
+    val isProtected: Boolean,
+)
+
 class DuplicateItemNameException(val existingName: String) :
     IllegalArgumentException("An item named \"$existingName\" already exists")
+
+class DuplicateSectionNameException(val existingName: String) :
+    IllegalArgumentException("A section named \"$existingName\" already exists")
