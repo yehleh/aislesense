@@ -171,7 +171,7 @@ private fun CollectPhotos(
 ) {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
-            "Take or choose photos of a written shopping list. Use several photos for a long list.",
+            "Take or choose photos of a handwritten or printed shopping list. Use several photos for a long list.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

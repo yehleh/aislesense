@@ -21,9 +21,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -38,7 +38,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -153,9 +152,14 @@ fun ListScreen(
         },
         floatingActionButton = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SmallFloatingActionButton(onClick = onScan) {
-                    Icon(Icons.Default.CameraAlt, contentDescription = "Scan a written list")
-                }
+                ExtendedFloatingActionButton(
+                    onClick = onScan,
+                    icon = { Icon(Icons.Default.DocumentScanner, null) },
+                    text = { Text("Scan list") },
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Scan list from photo" },
+                )
                 ExtendedFloatingActionButton(
                     onClick = { showAdd = true },
                     icon = { Icon(Icons.Default.Add, null) },
@@ -197,7 +201,7 @@ fun ListScreen(
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
-                LazyColumn(contentPadding = PaddingValues(bottom = 160.dp)) {
+                LazyColumn(contentPadding = PaddingValues(bottom = 176.dp)) {
                     state.groups.forEach { group ->
                         stickyHeader(key = "section-${group.section?.id}") {
                             Text(
@@ -458,7 +462,7 @@ private fun EmptyList(hasStores: Boolean, filtered: Boolean, modifier: Modifier 
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            if (hasStores) "Tap Add item, or the camera to scan a written list."
+            if (hasStores) "Tap Add item, or Scan list to read a photo of a handwritten or printed list."
             else "Start by adding the stores you shop at on the Stores tab, then add items here.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

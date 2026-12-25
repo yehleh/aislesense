@@ -25,8 +25,8 @@ android {
         applicationId = "com.yehleh.aislesense"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.1.0"
+        versionCode = 4
+        versionName = "1.1.1"
 
         // Lite models read a list in ~1.5s; full Flash "thinks" first and took ~15s for the same result.
         // Comma-separated: later models are fallbacks when earlier ones are overloaded.
