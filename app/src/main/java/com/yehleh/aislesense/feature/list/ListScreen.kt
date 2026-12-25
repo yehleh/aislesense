@@ -76,6 +76,7 @@ import com.yehleh.aislesense.data.repo.ListItemUi
 import com.yehleh.aislesense.feature.add.AddItemSheet
 import com.yehleh.aislesense.feature.settings.LocalShowPrices
 import com.yehleh.aislesense.ui.components.BestPriceLine
+import com.yehleh.aislesense.ui.components.DevBadge
 import com.yehleh.aislesense.ui.components.StoreBadges
 import com.yehleh.aislesense.ui.components.StoreDot
 import com.yehleh.aislesense.ui.components.StorePriceLine
@@ -120,7 +121,15 @@ fun ListScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("AisleSense") },
+                title = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text("AisleSense")
+                        DevBadge()
+                    }
+                },
                 actions = {
                     if (state.hasChecked) {
                         IconButton(onClick = ::clearCheckedWithUndo) {

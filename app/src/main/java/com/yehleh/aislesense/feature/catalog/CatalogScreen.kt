@@ -1,8 +1,10 @@
 package com.yehleh.aislesense.feature.catalog
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -27,12 +29,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehleh.aislesense.feature.settings.LocalShowPrices
 import com.yehleh.aislesense.ui.components.BestPriceLine
+import com.yehleh.aislesense.ui.components.DevBadge
 import com.yehleh.aislesense.ui.components.StoreBadges
 
 /** Every remembered item with its section and stores; tap one to change where it can be bought. */
@@ -52,7 +56,19 @@ fun CatalogScreen(onEditItem: (Long) -> Unit, viewModel: CatalogViewModel = hilt
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Items & stores") }) },
+        topBar = {
+            TopAppBar(
+                title = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text("Items & stores")
+                        DevBadge()
+                    }
+                },
+            )
+        },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {

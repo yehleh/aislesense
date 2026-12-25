@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -44,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehleh.aislesense.data.StorePalette
 import com.yehleh.aislesense.data.db.entities.Store
 import com.yehleh.aislesense.ui.components.ColorSwatches
+import com.yehleh.aislesense.ui.components.DevBadge
 import com.yehleh.aislesense.ui.components.StoreBadge
 import com.yehleh.aislesense.ui.components.StoreDot
 
@@ -55,7 +57,19 @@ fun StoresScreen(onEditSectionOrder: (Long) -> Unit, viewModel: StoresViewModel 
     var editing by remember { mutableStateOf<Store?>(null) }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Stores") }) },
+        topBar = {
+            TopAppBar(
+                title = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text("Stores")
+                        DevBadge()
+                    }
+                },
+            )
+        },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { editing = Store(name = "") },
