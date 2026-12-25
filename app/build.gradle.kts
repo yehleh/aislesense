@@ -76,6 +76,10 @@ android {
     }
 }
 
+base {
+    archivesName.set("aislesense-${android.defaultConfig.versionName}")
+}
+
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
