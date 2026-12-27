@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehleh.aislesense.feature.settings.LocalShowPrices
+import com.yehleh.aislesense.feature.tutorial.TourTarget
+import com.yehleh.aislesense.feature.tutorial.tourTarget
 import com.yehleh.aislesense.ui.components.ActionTooltip
 import com.yehleh.aislesense.ui.components.BestPriceLine
 import com.yehleh.aislesense.ui.components.DevBadge
@@ -100,7 +102,9 @@ fun CatalogScreen(
                 onClick = { onCreateItem(query.trim()) },
                 icon = { Icon(Icons.Default.Add, null) },
                 text = { Text("New item") },
-                modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "New item" },
+                modifier = Modifier
+                    .tourTarget(TourTarget.NEW_CATALOG_ITEM)
+                    .semantics(mergeDescendants = true) { contentDescription = "New item" },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },

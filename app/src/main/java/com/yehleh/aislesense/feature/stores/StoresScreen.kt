@@ -48,6 +48,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehleh.aislesense.data.StorePalette
 import com.yehleh.aislesense.data.db.entities.Store
+import com.yehleh.aislesense.feature.tutorial.TourTarget
+import com.yehleh.aislesense.feature.tutorial.tourTarget
 import com.yehleh.aislesense.ui.components.ActionTooltip
 import com.yehleh.aislesense.ui.components.ColorSwatches
 import com.yehleh.aislesense.ui.components.DevBadge
@@ -79,7 +81,10 @@ fun StoresScreen(
                 },
                 actions = {
                     ActionTooltip("Add, rename, or delete sections shared across all stores") {
-                        TextButton(onClick = onManageSections) { Text("Sections") }
+                        TextButton(
+                            onClick = onManageSections,
+                            modifier = Modifier.tourTarget(TourTarget.MANAGE_SECTIONS),
+                        ) { Text("Sections") }
                     }
                 },
             )
@@ -89,7 +94,9 @@ fun StoresScreen(
                 onClick = { editing = Store(name = "") },
                 icon = { Icon(Icons.Default.Add, null) },
                 text = { Text("Add store") },
-                modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Add store" },
+                modifier = Modifier
+                    .tourTarget(TourTarget.ADD_STORE)
+                    .semantics(mergeDescendants = true) { contentDescription = "Add store" },
             )
         },
     ) { padding ->

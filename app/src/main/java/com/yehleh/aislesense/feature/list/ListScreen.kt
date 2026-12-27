@@ -84,7 +84,9 @@ import com.yehleh.aislesense.ui.components.StorePriceFields
 import com.yehleh.aislesense.data.repo.ListItemUi
 import com.yehleh.aislesense.feature.add.AddItemSheet
 import com.yehleh.aislesense.feature.settings.LocalShowPrices
+import com.yehleh.aislesense.feature.tutorial.TourTarget
 import com.yehleh.aislesense.feature.tutorial.TutorialOfferDialog
+import com.yehleh.aislesense.feature.tutorial.tourTarget
 import com.yehleh.aislesense.ui.components.BestPriceLine
 import com.yehleh.aislesense.ui.components.DevBadge
 import com.yehleh.aislesense.ui.components.StoreBadges
@@ -169,7 +171,10 @@ fun ListScreen(
                         }
                     }
                     ActionTooltip("More options") {
-                        IconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, "More") }
+                        IconButton(
+                            onClick = { menuOpen = true },
+                            modifier = Modifier.tourTarget(TourTarget.MORE_MENU),
+                        ) { Icon(Icons.Default.MoreVert, "More") }
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(
@@ -200,13 +205,17 @@ fun ListScreen(
                     text = { Text("Scan list") },
                     containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                     contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Scan list from photo" },
+                    modifier = Modifier
+                        .tourTarget(TourTarget.SCAN_LIST)
+                        .semantics(mergeDescendants = true) { contentDescription = "Scan list from photo" },
                 )
                 ExtendedFloatingActionButton(
                     onClick = { showAdd = true },
                     icon = { Icon(Icons.Default.Add, null) },
                     text = { Text("Add item") },
-                    modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Add item" },
+                    modifier = Modifier
+                        .tourTarget(TourTarget.ADD_ITEM)
+                        .semantics(mergeDescendants = true) { contentDescription = "Add item" },
                 )
             }
         },
