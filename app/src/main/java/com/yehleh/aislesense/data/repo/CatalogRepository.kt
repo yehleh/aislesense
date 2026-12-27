@@ -66,6 +66,34 @@ class CatalogRepository @Inject constructor(private val db: AppDatabase) {
     }
 
     /**
+     * Creates a new remembered item with optional note and per-store prices.
+     * Rejects duplicates (matching normalized name) with [DuplicateItemNameException].
+     */
+    suspend fun create(
+        name: String,
+        sectionId: Long?,
+        storeIds: Set<Long>,
+        note: String? = null,
+        prices: Map<Long, PriceInput> = emptyMap(),
+    ): Long = db.withTransaction {
+        val displayName = name.trim().replace(Regex("\\s+"), " ")
+        val key = ItemNameNormalizer.normalize(displayName)
+        require(key.isNotEmpty()) { "Item name is empty" }
+        val clash = dao.getByNormalizedName(key)
+        if (clash != null) throw DuplicateItemNameException(clash.name)
+        val id = dao.insert(
+            CatalogItem(
+                name = displayName,
+                normalizedName = key,
+                sectionId = sectionId,
+                note = cleanNote(note),
+            ),
+        )
+        replaceStores(id, storeIds, prices)
+        id
+    }
+
+    /**
      * Edits an existing item, including renaming it. [prices] maps a store to its typed price and
      * size; a key present with null cents clears that store's price, while an absent key keeps
      * whatever was remembered (so hiding the price UI can't wipe it).

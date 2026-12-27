@@ -1,5 +1,6 @@
 package com.yehleh.aislesense.nav
 
+import android.net.Uri
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -13,6 +14,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -35,6 +39,7 @@ import com.yehleh.aislesense.feature.settings.SettingsViewModel
 import com.yehleh.aislesense.feature.stores.SectionOrderScreen
 import com.yehleh.aislesense.feature.stores.SectionsScreen
 import com.yehleh.aislesense.feature.stores.StoresScreen
+import com.yehleh.aislesense.feature.tutorial.TutorialGuideDialog
 
 object Routes {
     const val LIST = "list"
@@ -43,12 +48,16 @@ object Routes {
     const val SECTIONS = "sections"
     const val SCAN = "scan"
     const val SETTINGS = "settings"
+    const val ITEM_CREATE = "item-new?name={name}"
     const val ITEM_EDITOR = "item/{itemId}"
     const val SECTION_ORDER = "store/{storeId}/sections"
 
+    fun itemCreate(initialName: String = "") = "item-new?name=${Uri.encode(initialName)}"
     fun itemEditor(itemId: Long) = "item/$itemId"
     fun sectionOrder(storeId: Long) = "store/$storeId/sections"
 }
+
+private const val KEY_ITEM_CREATED_MESSAGE = "item_created_message"
 
 private data class TopLevel(val route: String, val label: String, val icon: ImageVector)
 
@@ -67,6 +76,8 @@ fun AppNavHost(
     val currentRoute = backStack?.destination?.route
     val showBottomBar = topLevel.any { it.route == currentRoute }
     val showPrices by settingsViewModel.showPrices.collectAsStateWithLifecycle()
+    val seenTutorialPrompt by settingsViewModel.seenTutorialPrompt.collectAsStateWithLifecycle()
+    var showGuide by rememberSaveable { mutableStateOf(false) }
 
     CompositionLocalProvider(LocalShowPrices provides showPrices) {
         Scaffold(
@@ -102,10 +113,21 @@ fun AppNavHost(
                         onScan = { navController.navigate(Routes.SCAN) },
                         onEditItem = { navController.navigate(Routes.itemEditor(it)) },
                         onSettings = { navController.navigate(Routes.SETTINGS) },
+                        onShowGuide = { showGuide = true },
+                        seenTutorialPrompt = seenTutorialPrompt,
+                        onMarkTutorialPromptSeen = settingsViewModel::markTutorialPromptSeen,
                     )
                 }
-                composable(Routes.CATALOG) {
-                    CatalogScreen(onEditItem = { navController.navigate(Routes.itemEditor(it)) })
+                composable(Routes.CATALOG) { entry ->
+                    val createdMessage by entry.savedStateHandle
+                        .getStateFlow<String?>(KEY_ITEM_CREATED_MESSAGE, null)
+                        .collectAsStateWithLifecycle()
+                    CatalogScreen(
+                        onEditItem = { navController.navigate(Routes.itemEditor(it)) },
+                        onCreateItem = { navController.navigate(Routes.itemCreate(it)) },
+                        pendingMessage = createdMessage,
+                        onConsumePendingMessage = { entry.savedStateHandle[KEY_ITEM_CREATED_MESSAGE] = null },
+                    )
                 }
                 composable(Routes.STORES) {
                     StoresScreen(
@@ -120,7 +142,23 @@ fun AppNavHost(
                     ScanScreen(onBack = { navController.popBackStack() })
                 }
                 composable(Routes.SETTINGS) {
-                    SettingsScreen(onBack = { navController.popBackStack() })
+                    SettingsScreen(
+                        onBack = { navController.popBackStack() },
+                        onShowGuide = { showGuide = true },
+                    )
+                }
+                composable(
+                    Routes.ITEM_CREATE,
+                    arguments = listOf(navArgument("name") { type = NavType.StringType; defaultValue = "" }),
+                ) {
+                    ItemEditorScreen(
+                        onBack = { message ->
+                            if (message != null) {
+                                navController.previousBackStackEntry?.savedStateHandle?.set(KEY_ITEM_CREATED_MESSAGE, message)
+                            }
+                            navController.popBackStack()
+                        },
+                    )
                 }
                 composable(Routes.ITEM_EDITOR, arguments = listOf(navArgument("itemId") { type = NavType.LongType })) {
                     ItemEditorScreen(onBack = { navController.popBackStack() })
@@ -130,5 +168,9 @@ fun AppNavHost(
                 }
             }
         }
+    }
+
+    if (showGuide) {
+        TutorialGuideDialog(onDismiss = { showGuide = false })
     }
 }

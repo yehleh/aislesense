@@ -5,9 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -19,7 +22,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -46,6 +48,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehleh.aislesense.data.StorePalette
 import com.yehleh.aislesense.data.db.entities.Store
+import com.yehleh.aislesense.ui.components.ActionTooltip
 import com.yehleh.aislesense.ui.components.ColorSwatches
 import com.yehleh.aislesense.ui.components.DevBadge
 import com.yehleh.aislesense.ui.components.StoreBadge
@@ -75,7 +78,9 @@ fun StoresScreen(
                     }
                 },
                 actions = {
-                    TextButton(onClick = onManageSections) { Text("Sections") }
+                    ActionTooltip("Add, rename, or delete sections shared across all stores") {
+                        TextButton(onClick = onManageSections) { Text("Sections") }
+                    }
                 },
             )
         },
@@ -91,27 +96,45 @@ fun StoresScreen(
         val list = stores ?: return@Scaffold
         if (list.isEmpty()) {
             Text(
-                "Add the stores you shop at (or store types, like \"Pharmacy\"). Then tag items with where they can be bought.",
+                "Add the stores you shop at (or store types, like \"Pharmacy\"). Then tag items with where they can be bought and set each store's aisle order.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(padding).padding(24.dp),
             )
             return@Scaffold
         }
-        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
-            items(list, key = { it.id }) { store ->
-                ListItem(
-                    leadingContent = { StoreDot(store, size = 24.dp) },
-                    headlineContent = { Text(store.name) },
-                    supportingContent = store.type?.let { { Text(it) } },
-                    trailingContent = {
-                        IconButton(onClick = { onEditSectionOrder(store.id) }) {
-                            Icon(Icons.Default.SwapVert, contentDescription = "Section order for ${store.name}")
-                        }
-                    },
-                    modifier = Modifier.clickable { editing = store },
-                )
-                HorizontalDivider()
+        Column(Modifier.padding(padding).fillMaxSize()) {
+            Text(
+                "Tap a store to edit it, or tap Aisles to set the order you walk through it.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
+                items(list, key = { it.id }) { store ->
+                    ListItem(
+                        leadingContent = { StoreDot(store, size = 24.dp) },
+                        headlineContent = { Text(store.name) },
+                        supportingContent = store.type?.let { { Text(it) } },
+                        trailingContent = {
+                            ActionTooltip("Set aisle order for ${store.name}") {
+                                TextButton(
+                                    onClick = { onEditSectionOrder(store.id) },
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                    modifier = Modifier.semantics(mergeDescendants = true) {
+                                        contentDescription = "Section order for ${store.name}"
+                                    },
+                                ) {
+                                    Icon(Icons.Default.SwapVert, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Aisles")
+                                }
+                            }
+                        },
+                        modifier = Modifier.clickable { editing = store },
+                    )
+                    HorizontalDivider()
+                }
             }
         }
     }

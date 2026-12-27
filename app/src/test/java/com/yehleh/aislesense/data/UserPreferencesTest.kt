@@ -57,4 +57,12 @@ class UserPreferencesTest {
         assertTrue(ThemeMode.DARK.isDark(systemInDarkTheme = false))
         assertTrue(ThemeMode.DARK.isDark(systemInDarkTheme = true))
     }
+
+    @Test fun `tutorial prompt is unseen by default and persists once marked seen`() {
+        assertFalse(UserPreferences(context).seenTutorialPrompt.value)
+
+        UserPreferences(context).markTutorialPromptSeen()
+
+        assertTrue(UserPreferences(context).seenTutorialPrompt.value)
+    }
 }

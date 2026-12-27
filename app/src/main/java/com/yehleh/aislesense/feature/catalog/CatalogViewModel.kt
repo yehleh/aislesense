@@ -47,6 +47,7 @@ class CatalogViewModel @Inject constructor(
 
 data class ItemEditorState(
     val loaded: Boolean = false,
+    val isNew: Boolean = false,
     val name: String = "",
     val sectionId: Long? = null,
     val storeIds: Set<Long> = emptySet(),
@@ -55,18 +56,22 @@ data class ItemEditorState(
     /** Typed sizes ("12 oz") by store id; blank means unknown. */
     val sizes: Map<Long, String> = emptyMap(),
     val note: String = "",
+    val addToList: Boolean = false,
     val error: String? = null,
     val priceError: String? = null,
     val done: Boolean = false,
+    val doneMessage: String? = null,
 )
 
 @HiltViewModel
 class ItemEditorViewModel @Inject constructor(
     savedState: SavedStateHandle,
     private val catalog: CatalogRepository,
+    private val shopping: ShoppingRepository,
     storeRepo: StoreRepository,
 ) : ViewModel() {
-    private val itemId: Long = checkNotNull(savedState["itemId"])
+    private val itemId: Long? = savedState["itemId"]
+    private val initialName: String = savedState.get<String>("name").orEmpty()
 
     val stores = storeRepo.observeStores().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val sections = storeRepo.observeSections().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -75,18 +80,24 @@ class ItemEditorViewModel @Inject constructor(
     val state: StateFlow<ItemEditorState> = _state.asStateFlow()
 
     init {
-        viewModelScope.launch {
-            val item = catalog.getKnowledge(itemId)
-            _state.value = if (item == null) ItemEditorState(done = true)
-            else ItemEditorState(
-                loaded = true,
-                name = item.name,
-                sectionId = item.sectionId,
-                storeIds = item.storeIds,
-                prices = item.prices.mapValues { (_, price) -> PriceParser.toEditable(price.cents) },
-                sizes = item.prices.mapValues { (_, price) -> price.size?.format().orEmpty() },
-                note = item.note.orEmpty(),
-            )
+        val id = itemId
+        if (id == null) {
+            _state.value = ItemEditorState(loaded = true, isNew = true, name = initialName)
+        } else {
+            viewModelScope.launch {
+                val item = catalog.getKnowledge(id)
+                _state.value = if (item == null) ItemEditorState(done = true)
+                else ItemEditorState(
+                    loaded = true,
+                    isNew = false,
+                    name = item.name,
+                    sectionId = item.sectionId,
+                    storeIds = item.storeIds,
+                    prices = item.prices.mapValues { (_, price) -> PriceParser.toEditable(price.cents) },
+                    sizes = item.prices.mapValues { (_, price) -> price.size?.format().orEmpty() },
+                    note = item.note.orEmpty(),
+                )
+            }
         }
     }
 
@@ -97,6 +108,7 @@ class ItemEditorViewModel @Inject constructor(
     fun onSizeChange(storeId: Long, size: String) =
         _state.update { it.copy(sizes = it.sizes + (storeId to size), priceError = null) }
     fun onNoteChange(note: String) = _state.update { it.copy(note = note) }
+    fun onAddToListChange(enabled: Boolean) = _state.update { it.copy(addToList = enabled) }
     fun toggleStore(id: Long) = _state.update {
         it.copy(storeIds = if (id in it.storeIds) it.storeIds - id else it.storeIds + id)
     }
@@ -115,16 +127,28 @@ class ItemEditorViewModel @Inject constructor(
         val prices = parsed.mapValues { it.value!! }
         viewModelScope.launch {
             try {
-                catalog.update(itemId, s.name, s.sectionId, s.storeIds, s.note, prices)
-                _state.update { it.copy(done = true) }
+                val id = itemId
+                if (id == null) {
+                    val createdId = catalog.create(s.name, s.sectionId, s.storeIds, s.note, prices)
+                    if (s.addToList) shopping.addExisting(createdId)
+                    val cleanName = s.name.trim().replace(Regex("\\s+"), " ")
+                    val message = if (s.addToList) "Saved $cleanName and added to list" else "Saved $cleanName"
+                    _state.update { it.copy(done = true, doneMessage = message) }
+                } else {
+                    catalog.update(id, s.name, s.sectionId, s.storeIds, s.note, prices)
+                    _state.update { it.copy(done = true) }
+                }
             } catch (e: DuplicateItemNameException) {
                 _state.update { it.copy(error = "\"${e.existingName}\" already exists") }
             }
         }
     }
 
-    fun delete() = viewModelScope.launch {
-        catalog.delete(itemId)
-        _state.update { it.copy(done = true) }
+    fun delete() {
+        val id = itemId ?: return
+        viewModelScope.launch {
+            catalog.delete(id)
+            _state.update { it.copy(done = true) }
+        }
     }
 }

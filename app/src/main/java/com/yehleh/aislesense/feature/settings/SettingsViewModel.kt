@@ -15,7 +15,9 @@ val LocalShowPrices = staticCompositionLocalOf { true }
 class SettingsViewModel @Inject constructor(private val prefs: UserPreferences) : ViewModel() {
     val showPrices: StateFlow<Boolean> = prefs.showPrices
     val themeMode: StateFlow<ThemeMode> = prefs.themeMode
+    val seenTutorialPrompt: StateFlow<Boolean> = prefs.seenTutorialPrompt
 
     fun setShowPrices(enabled: Boolean) = prefs.setShowPrices(enabled)
     fun setThemeMode(mode: ThemeMode) = prefs.setThemeMode(mode)
+    fun markTutorialPromptSeen() = prefs.markTutorialPromptSeen()
 }

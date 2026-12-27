@@ -109,13 +109,20 @@ fun AddItemSheet(onDismiss: () -> Unit, viewModel: AddItemViewModel = hiltViewMo
             when {
                 form.matched != null && !form.userEdited ->
                     Hint("Using the stores you picked last time for ${form.matched!!.name}.")
-                form.lastAdded != null -> Hint("Added ${form.lastAdded}.")
+                form.lastAdded != null -> Hint("Added ${form.lastAdded}. Add another or tap Done.")
             }
 
             SectionDropdown(sections, form.sectionId, viewModel::onSectionChange, Modifier.fillMaxWidth())
 
             Text("Available at", style = MaterialTheme.typography.labelLarge)
             StoreChips(stores, form.storeIds, viewModel::toggleStore)
+            if (stores.isNotEmpty()) {
+                Text(
+                    "Leave unselected if you can buy this at any store.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = dismiss) { Text("Done") }

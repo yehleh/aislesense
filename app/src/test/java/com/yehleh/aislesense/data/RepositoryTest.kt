@@ -233,6 +233,34 @@ class RepositoryTest {
         catalog.update(id, "apple", null, emptySet())
     }
 
+    @Test fun `creating a catalog item saves details without putting it on the list`() = runTest {
+        val store = storeRepo.addStore("Costco", null)
+        val dairy = storeRepo.getSections().first { it.name == "Dairy" }.id
+
+        val id = catalog.create(
+            name = "  Greek   Yogurt ",
+            sectionId = dairy,
+            storeIds = setOf(store),
+            note = "Plain 32 oz",
+            prices = mapOf(store to PriceInput(549L, PackageSize(32.0, SizeUnit.OZ))),
+        )
+
+        assertTrue(shopping.observeEntries().first().isEmpty())
+        val saved = catalog.getKnowledge(id)!!
+        assertEquals("Greek Yogurt", saved.name)
+        assertEquals(dairy, saved.sectionId)
+        assertEquals(setOf(store), saved.storeIds)
+        assertEquals("Plain 32 oz", saved.note)
+        assertEquals(549L, saved.prices.getValue(store).cents)
+        assertEquals(PackageSize(32.0, SizeUnit.OZ), saved.prices.getValue(store).size)
+    }
+
+    @Test(expected = DuplicateItemNameException::class)
+    fun `creating a duplicate catalog item is rejected`() = runTest {
+        catalog.create("Apples", null, emptySet())
+        catalog.create("apple", null, emptySet())
+    }
+
     @Test fun `deleting a store removes it from items`() = runTest {
         val a = storeRepo.addStore("Costco", null)
         shopping.addToList("Rice", null, null, setOf(a))

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yehleh.aislesense.ui.components.ActionTooltip
 import kotlinx.coroutines.launch
 
 /** Lets the user match a store's aisle layout and hide sections that don't apply to it. */
@@ -65,6 +67,7 @@ fun SectionOrderScreen(onBack: () -> Unit, viewModel: SectionOrderViewModel = hi
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     var addingSection by remember { mutableStateOf(false) }
+    var confirmReset by remember { mutableStateOf(false) }
 
     // Hold local order while dragging so rows swap at 60fps and commit once on drop.
     var ordered by remember { mutableStateOf(visibleSections) }
@@ -81,10 +84,14 @@ fun SectionOrderScreen(onBack: () -> Unit, viewModel: SectionOrderViewModel = hi
                 title = { Text(if (storeName.isEmpty()) "Section order" else "$storeName aisles") },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 actions = {
-                    IconButton(onClick = { addingSection = true }) {
-                        Icon(Icons.Default.Add, contentDescription = "Add section")
+                    ActionTooltip("Add a new section") {
+                        IconButton(onClick = { addingSection = true }) {
+                            Icon(Icons.Default.Add, contentDescription = "Add section")
+                        }
                     }
-                    TextButton(onClick = { viewModel.reset() }) { Text("Reset") }
+                    ActionTooltip("Restore default order and show hidden sections") {
+                        TextButton(onClick = { confirmReset = true }) { Text("Reset") }
+                    }
                 },
             )
         },
@@ -204,45 +211,51 @@ fun SectionOrderScreen(onBack: () -> Unit, viewModel: SectionOrderViewModel = hi
                                 },
                                 trailingContent = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        IconButton(
-                                            onClick = {
-                                                viewModel.move(index, -1)
-                                                val target = (index - 1).coerceAtLeast(0)
-                                                val firstVisible = listState.firstVisibleItemIndex
-                                                if (target <= firstVisible) {
-                                                    scope.launch { listState.animateScrollToItem((target - 1).coerceAtLeast(0)) }
-                                                }
-                                            },
-                                            enabled = index > 0,
-                                            modifier = Modifier.size(40.dp),
-                                        ) {
-                                            Icon(Icons.Default.KeyboardArrowUp, "Move ${section.name} up")
-                                        }
-                                        IconButton(
-                                            onClick = {
-                                                viewModel.move(index, 1)
-                                                val target = (index + 1).coerceAtMost(ordered.lastIndex)
-                                                val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index
-                                                if (lastVisible != null && target >= lastVisible) {
-                                                    scope.launch {
-                                                        listState.animateScrollToItem((listState.firstVisibleItemIndex + 1).coerceAtMost(ordered.lastIndex))
+                                        ActionTooltip("Move up") {
+                                            IconButton(
+                                                onClick = {
+                                                    viewModel.move(index, -1)
+                                                    val target = (index - 1).coerceAtLeast(0)
+                                                    val firstVisible = listState.firstVisibleItemIndex
+                                                    if (target <= firstVisible) {
+                                                        scope.launch { listState.animateScrollToItem((target - 1).coerceAtLeast(0)) }
                                                     }
-                                                }
-                                            },
-                                            enabled = index < ordered.lastIndex,
-                                            modifier = Modifier.size(40.dp),
-                                        ) {
-                                            Icon(Icons.Default.KeyboardArrowDown, "Move ${section.name} down")
+                                                },
+                                                enabled = index > 0,
+                                                modifier = Modifier.size(40.dp),
+                                            ) {
+                                                Icon(Icons.Default.KeyboardArrowUp, "Move ${section.name} up")
+                                            }
                                         }
-                                        IconButton(
-                                            onClick = { viewModel.hide(section.id) },
-                                            modifier = Modifier.size(40.dp),
-                                        ) {
-                                            Icon(
-                                                Icons.Default.VisibilityOff,
-                                                contentDescription = "Hide ${section.name}",
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
+                                        ActionTooltip("Move down") {
+                                            IconButton(
+                                                onClick = {
+                                                    viewModel.move(index, 1)
+                                                    val target = (index + 1).coerceAtMost(ordered.lastIndex)
+                                                    val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index
+                                                    if (lastVisible != null && target >= lastVisible) {
+                                                        scope.launch {
+                                                            listState.animateScrollToItem((listState.firstVisibleItemIndex + 1).coerceAtMost(ordered.lastIndex))
+                                                        }
+                                                    }
+                                                },
+                                                enabled = index < ordered.lastIndex,
+                                                modifier = Modifier.size(40.dp),
+                                            ) {
+                                                Icon(Icons.Default.KeyboardArrowDown, "Move ${section.name} down")
+                                            }
+                                        }
+                                        ActionTooltip("Hide from this store") {
+                                            IconButton(
+                                                onClick = { viewModel.hide(section.id) },
+                                                modifier = Modifier.size(40.dp),
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.VisibilityOff,
+                                                    contentDescription = "Hide ${section.name}",
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
                                         }
                                     }
                                 },
@@ -288,8 +301,10 @@ fun SectionOrderScreen(onBack: () -> Unit, viewModel: SectionOrderViewModel = hi
                                     )
                                 },
                                 trailingContent = {
-                                    IconButton(onClick = { viewModel.show(section.id) }) {
-                                        Icon(Icons.Default.Add, contentDescription = "Show ${section.name}")
+                                    ActionTooltip("Show in this store") {
+                                        IconButton(onClick = { viewModel.show(section.id) }) {
+                                            Icon(Icons.Default.Add, contentDescription = "Show ${section.name}")
+                                        }
                                     }
                                 },
                             )
@@ -310,6 +325,21 @@ fun SectionOrderScreen(onBack: () -> Unit, viewModel: SectionOrderViewModel = hi
             onSave = { name, onError ->
                 viewModel.addSection(name, onSuccess = { addingSection = false }, onError = onError)
             },
+        )
+    }
+
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            title = { Text(if (storeName.isEmpty()) "Reset section order?" else "Reset $storeName aisles?") },
+            text = { Text("This restores the default section order and shows all hidden sections for this store.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmReset = false
+                    viewModel.reset()
+                }) { Text("Reset") }
+            },
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } },
         )
     }
 }

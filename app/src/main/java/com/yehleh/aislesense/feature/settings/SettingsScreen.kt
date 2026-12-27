@@ -1,5 +1,6 @@
 package com.yehleh.aislesense.feature.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -36,7 +38,11 @@ private val themeOptions = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onShowGuide: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
     val showPrices by viewModel.showPrices.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
 
@@ -85,6 +91,15 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
                 trailingContent = {
                     Switch(checked = showPrices, onCheckedChange = viewModel::setShowPrices)
                 },
+            )
+            HorizontalDivider()
+            ListItem(
+                leadingContent = { Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null) },
+                headlineContent = { Text("Quick guide") },
+                supportingContent = {
+                    Text("Review how stores, aisle order, scanning, and remembered items work.")
+                },
+                modifier = Modifier.clickable(onClick = onShowGuide),
             )
         }
     }

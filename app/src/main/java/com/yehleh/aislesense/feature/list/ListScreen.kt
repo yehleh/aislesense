@@ -14,18 +14,23 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
@@ -36,6 +41,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -50,6 +56,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -72,10 +79,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehleh.aislesense.data.db.dao.ListEntryRow
 import com.yehleh.aislesense.data.price.PriceParser
 import com.yehleh.aislesense.data.repo.PriceInput
+import com.yehleh.aislesense.ui.components.ActionTooltip
 import com.yehleh.aislesense.ui.components.StorePriceFields
 import com.yehleh.aislesense.data.repo.ListItemUi
 import com.yehleh.aislesense.feature.add.AddItemSheet
 import com.yehleh.aislesense.feature.settings.LocalShowPrices
+import com.yehleh.aislesense.feature.tutorial.TutorialOfferDialog
 import com.yehleh.aislesense.ui.components.BestPriceLine
 import com.yehleh.aislesense.ui.components.DevBadge
 import com.yehleh.aislesense.ui.components.StoreBadges
@@ -90,14 +99,29 @@ fun ListScreen(
     onScan: () -> Unit,
     onEditItem: (Long) -> Unit,
     onSettings: () -> Unit,
+    onShowGuide: () -> Unit,
+    seenTutorialPrompt: Boolean,
+    onMarkTutorialPromptSeen: () -> Unit,
     viewModel: ListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var showAdd by rememberSaveable { mutableStateOf(false) }
+    var showTutorialOffer by rememberSaveable { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var quickEditing by remember { mutableStateOf<ListItemUi?>(null) }
+
+    // Offer the quick guide once on a fresh install; silently skip for users who already have data.
+    LaunchedEffect(state.loading, seenTutorialPrompt) {
+        if (!state.loading && !seenTutorialPrompt) {
+            if (state.hasExistingData) {
+                onMarkTutorialPromptSeen()
+            } else {
+                showTutorialOffer = true
+            }
+        }
+    }
 
     fun removeWithUndo(entry: ListEntryRow) {
         viewModel.remove(entry)
@@ -133,13 +157,31 @@ fun ListScreen(
                 },
                 actions = {
                     if (state.hasChecked) {
-                        IconButton(onClick = ::clearCheckedWithUndo) {
-                            Icon(Icons.Default.DeleteSweep, "Clear checked items")
+                        ActionTooltip("Remove checked items from the list") {
+                            TextButton(
+                                onClick = ::clearCheckedWithUndo,
+                                contentPadding = PaddingValues(horizontal = 8.dp),
+                            ) {
+                                Icon(Icons.Default.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Clear checked")
+                            }
                         }
                     }
-                    IconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, "More") }
+                    ActionTooltip("More options") {
+                        IconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, "More") }
+                    }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(
+                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null) },
+                            text = { Text("Quick guide") },
+                            onClick = {
+                                menuOpen = false
+                                onShowGuide()
+                            },
+                        )
+                        DropdownMenuItem(
+                            leadingIcon = { Icon(Icons.Default.Settings, contentDescription = null) },
                             text = { Text("Settings") },
                             onClick = {
                                 menuOpen = false
@@ -231,6 +273,20 @@ fun ListScreen(
         }
     }
 
+    if (showTutorialOffer) {
+        TutorialOfferDialog(
+            onStartGuide = {
+                showTutorialOffer = false
+                onMarkTutorialPromptSeen()
+                onShowGuide()
+            },
+            onDismiss = {
+                showTutorialOffer = false
+                onMarkTutorialPromptSeen()
+            },
+        )
+    }
+
     if (showAdd) {
         AddItemSheet(onDismiss = { showAdd = false })
     }
@@ -240,6 +296,10 @@ fun ListScreen(
             item = item,
             showPrices = LocalShowPrices.current,
             onDismiss = { quickEditing = null },
+            onEditFullItem = {
+                quickEditing = null
+                onEditItem(item.entry.itemId)
+            },
             onSave = { note, prices ->
                 viewModel.saveDetails(item, note, prices)
                 quickEditing = null
@@ -357,13 +417,15 @@ private fun ListRow(
                     modifier = Modifier.padding(end = 16.dp),
                 )
             }
-            IconButton(onClick = onEditDetails) {
-                val hasDetails = !entry.note.isNullOrBlank() || (showPrices && item.prices.isNotEmpty())
-                Icon(
-                    Icons.Default.Edit,
-                    contentDescription = if (hasDetails) "Edit details for ${entry.name}" else "Add note or price",
-                    tint = if (hasDetails) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            ActionTooltip("Edit note, prices, or item details") {
+                IconButton(onClick = onEditDetails) {
+                    val hasDetails = !entry.note.isNullOrBlank() || (showPrices && item.prices.isNotEmpty())
+                    Icon(
+                        Icons.Default.Edit,
+                        contentDescription = if (hasDetails) "Edit details for ${entry.name}" else "Add note or price",
+                        tint = if (hasDetails) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
@@ -377,6 +439,7 @@ private fun ItemDetailsDialog(
     item: ListItemUi,
     showPrices: Boolean,
     onDismiss: () -> Unit,
+    onEditFullItem: () -> Unit,
     onSave: (String?, Map<Long, PriceInput>) -> Unit,
 ) {
     val entry = item.entry
@@ -403,6 +466,7 @@ private fun ItemDetailsDialog(
                     onValueChange = { note = it },
                     label = { Text("Note") },
                     placeholder = { Text("e.g. Get the large box") },
+                    supportingText = { Text("Remembered with this item for future trips.") },
                     minLines = 2,
                     maxLines = 4,
                     modifier = Modifier.fillMaxWidth(),
@@ -433,6 +497,14 @@ private fun ItemDetailsDialog(
                         )
                     }
                 }
+                OutlinedButton(
+                    onClick = onEditFullItem,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                ) {
+                    Icon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Edit name, section & stores")
+                }
             }
         },
         confirmButton = {
@@ -462,8 +534,11 @@ private fun EmptyList(hasStores: Boolean, filtered: Boolean, modifier: Modifier 
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            if (hasStores) "Tap Add item, or Scan list to read a photo of a handwritten or printed list."
-            else "Start by adding the stores you shop at on the Stores tab, then add items here.",
+            when {
+                filtered -> "Tap Add item, or switch to All to see your full list."
+                hasStores -> "Tap Add item to type items, or Scan list to read a photo of a handwritten or printed list."
+                else -> "Start by adding your stores on the Stores tab, or tap Add item to start your list right away."
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
