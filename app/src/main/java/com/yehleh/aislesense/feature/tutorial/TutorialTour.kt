@@ -60,17 +60,21 @@ import androidx.compose.ui.unit.dp
 import com.yehleh.aislesense.nav.Routes
 
 enum class TourTarget {
+    TAB_LIST,
+    TAB_ITEMS,
+    TAB_STORES,
     ADD_STORE,
     MANAGE_SECTIONS,
     ADD_ITEM,
     SCAN_LIST,
     NEW_CATALOG_ITEM,
-    MORE_MENU,
 }
 
 data class TourStep(
     val route: String,
-    val target: TourTarget,
+    val tabLabel: String,
+    val tabTarget: TourTarget,
+    val primaryTarget: TourTarget?,
     val title: String,
     val body: String,
     val bullets: List<String> = emptyList(),
@@ -79,44 +83,56 @@ data class TourStep(
 val tourSteps: List<TourStep> = listOf(
     TourStep(
         route = Routes.STORES,
-        target = TourTarget.ADD_STORE,
+        tabLabel = "Stores tab",
+        tabTarget = TourTarget.TAB_STORES,
+        primaryTarget = TourTarget.ADD_STORE,
         title = "Start with your stores",
         body = "Tap Add store to add the places you shop. Once added, tap Aisles on any store to match the order you walk through it.",
     ),
     TourStep(
         route = Routes.STORES,
-        target = TourTarget.MANAGE_SECTIONS,
+        tabLabel = "Stores tab",
+        tabTarget = TourTarget.TAB_STORES,
+        primaryTarget = TourTarget.MANAGE_SECTIONS,
         title = "Customize sections",
         body = "Sections like Produce and Dairy are shared across all stores. Tap Sections to add your own, rename them, or remove ones you don't use.",
     ),
     TourStep(
         route = Routes.LIST,
-        target = TourTarget.ADD_ITEM,
+        tabLabel = "List tab",
+        tabTarget = TourTarget.TAB_LIST,
+        primaryTarget = TourTarget.ADD_ITEM,
         title = "Add items to your list",
         body = "Tap Add item to type what you need and tag which stores carry it. Leave stores unselected if you can buy it anywhere.",
     ),
     TourStep(
         route = Routes.LIST,
-        target = TourTarget.SCAN_LIST,
+        tabLabel = "List tab",
+        tabTarget = TourTarget.TAB_LIST,
+        primaryTarget = TourTarget.SCAN_LIST,
         title = "Or scan a written list",
         body = "Have a handwritten or printed list? Tap Scan list to snap photos and review the items before adding them.",
     ),
     TourStep(
         route = Routes.CATALOG,
-        target = TourTarget.NEW_CATALOG_ITEM,
+        tabLabel = "Items tab",
+        tabTarget = TourTarget.TAB_ITEMS,
+        primaryTarget = TourTarget.NEW_CATALOG_ITEM,
         title = "Your remembered catalog",
         body = "Every item you add is saved here with its section, stores, notes, and prices so they fill in automatically next time. Tap New item to add staples ahead of time.",
     ),
     TourStep(
         route = Routes.LIST,
-        target = TourTarget.MORE_MENU,
+        tabLabel = "List tab",
+        tabTarget = TourTarget.TAB_LIST,
+        primaryTarget = null,
         title = "While you're shopping",
-        body = "Pick a store chip at the top to sort by that store's aisles. A few handy shortcuts:",
+        body = "Pick a store chip at the top of your list to sort by that store's aisles. A few handy shortcuts:",
         bullets = listOf(
             "Tap an item to check it off.",
-            "Swipe left to remove an item (with Undo).",
+            "Swipe left on an item to remove it (with Undo).",
             "Tap the edit icon for notes, prices, or section & stores.",
-            "Replay this tour anytime from this menu or Settings.",
+            "Replay this tour anytime from the menu or Settings.",
         ),
     ),
 )
@@ -173,16 +189,18 @@ fun TourOverlay(
     val isLast = stepIndex == tourSteps.lastIndex
     val density = LocalDensity.current
     val highlightPaddingPx = with(density) { 8.dp.toPx() }
+    val tabInsetHPx = with(density) { 8.dp.toPx() }
+    val tabInsetVPx = with(density) { 6.dp.toPx() }
     val cornerRadiusPx = with(density) { 16.dp.toPx() }
     val ringWidthPx = with(density) { 2.5.dp.toPx() }
     val ringColor = MaterialTheme.colorScheme.primary
+    val tabRingColor = MaterialTheme.colorScheme.secondary
     val systemBarsPadding = WindowInsets.systemBars.asPaddingValues()
 
     var overlayOffset by remember { mutableStateOf(Offset.Zero) }
     var overlayHeightPx by remember { mutableIntStateOf(0) }
 
-    val rawTarget = controller.targets[step.target]
-    val spotlightRect = rawTarget?.let { r ->
+    val primaryRect = step.primaryTarget?.let { controller.targets[it] }?.let { r ->
         Rect(
             left = r.left - overlayOffset.x - highlightPaddingPx,
             top = r.top - overlayOffset.y - highlightPaddingPx,
@@ -191,24 +209,52 @@ fun TourOverlay(
         )
     }
 
-    // Hold the last known rect so switching tabs glides smoothly without flying in from (0, 0).
-    var lastRect by remember { mutableStateOf<Rect?>(null) }
-    if (spotlightRect != null) lastRect = spotlightRect
+    val tabRect = controller.targets[step.tabTarget]?.let { r ->
+        Rect(
+            left = r.left - overlayOffset.x + tabInsetHPx,
+            top = r.top - overlayOffset.y + tabInsetVPx,
+            right = r.right - overlayOffset.x - tabInsetHPx,
+            bottom = r.bottom - overlayOffset.y - tabInsetVPx,
+        )
+    }
 
-    val targetForAnim = spotlightRect ?: lastRect
-    val animatedRect = if (targetForAnim != null) {
+    // Hold the last known rects so switching tabs glides smoothly without flying in from (0, 0).
+    var lastPrimaryRect by remember { mutableStateOf<Rect?>(null) }
+    if (primaryRect != null) lastPrimaryRect = primaryRect
+
+    var lastTabRect by remember { mutableStateOf<Rect?>(null) }
+    if (tabRect != null) lastTabRect = tabRect
+
+    val primaryAnimTarget = primaryRect ?: lastPrimaryRect
+    val animatedPrimaryRect = if (primaryAnimTarget != null) {
         animateRectAsState(
-            targetValue = targetForAnim,
+            targetValue = primaryAnimTarget,
             animationSpec = tween(durationMillis = 280),
-            label = "tour-spotlight-rect",
+            label = "tour-primary-rect",
         ).value
     } else {
         Rect.Zero
     }
-    val spotlightAlpha by animateFloatAsState(
-        targetValue = if (spotlightRect != null) 1f else 0f,
+    val primaryAlpha by animateFloatAsState(
+        targetValue = if (primaryRect != null) 1f else 0f,
         animationSpec = tween(durationMillis = 200),
-        label = "tour-spotlight-alpha",
+        label = "tour-primary-alpha",
+    )
+
+    val tabAnimTarget = tabRect ?: lastTabRect
+    val animatedTabRect = if (tabAnimTarget != null) {
+        animateRectAsState(
+            targetValue = tabAnimTarget,
+            animationSpec = tween(durationMillis = 280),
+            label = "tour-tab-rect",
+        ).value
+    } else {
+        Rect.Zero
+    }
+    val tabAlpha by animateFloatAsState(
+        targetValue = if (tabRect != null) 1f else 0f,
+        animationSpec = tween(durationMillis = 200),
+        label = "tour-tab-alpha",
     )
 
     BackHandler {
@@ -238,19 +284,39 @@ fun TourOverlay(
                 .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen),
         ) {
             drawRect(color = Color.Black.copy(alpha = 0.68f))
-            if (spotlightAlpha > 0f && !animatedRect.isEmpty) {
-                val topLeft = Offset(animatedRect.left, animatedRect.top)
-                val size = Size(animatedRect.width, animatedRect.height)
-                val radius = CornerRadius(cornerRadiusPx, cornerRadiusPx)
+            val radius = CornerRadius(cornerRadiusPx, cornerRadiusPx)
+
+            if (tabAlpha > 0f && !animatedTabRect.isEmpty) {
+                val topLeft = Offset(animatedTabRect.left, animatedTabRect.top)
+                val size = Size(animatedTabRect.width, animatedTabRect.height)
                 drawRoundRect(
-                    color = Color.Black.copy(alpha = spotlightAlpha),
+                    color = Color.Black.copy(alpha = tabAlpha),
                     topLeft = topLeft,
                     size = size,
                     cornerRadius = radius,
                     blendMode = BlendMode.DstOut,
                 )
                 drawRoundRect(
-                    color = ringColor.copy(alpha = spotlightAlpha),
+                    color = tabRingColor.copy(alpha = tabAlpha),
+                    topLeft = topLeft,
+                    size = size,
+                    cornerRadius = radius,
+                    style = Stroke(width = ringWidthPx),
+                )
+            }
+
+            if (primaryAlpha > 0f && !animatedPrimaryRect.isEmpty) {
+                val topLeft = Offset(animatedPrimaryRect.left, animatedPrimaryRect.top)
+                val size = Size(animatedPrimaryRect.width, animatedPrimaryRect.height)
+                drawRoundRect(
+                    color = Color.Black.copy(alpha = primaryAlpha),
+                    topLeft = topLeft,
+                    size = size,
+                    cornerRadius = radius,
+                    blendMode = BlendMode.DstOut,
+                )
+                drawRoundRect(
+                    color = ringColor.copy(alpha = primaryAlpha),
                     topLeft = topLeft,
                     size = size,
                     cornerRadius = radius,
@@ -259,28 +325,34 @@ fun TourOverlay(
             }
         }
 
-        val targetInLowerHalf = spotlightRect != null &&
+        val targetInLowerHalf = primaryRect != null &&
             overlayHeightPx > 0 &&
-            spotlightRect.center.y > overlayHeightPx / 2f
+            primaryRect.center.y > overlayHeightPx / 2f
 
         val topInset = systemBarsPadding.calculateTopPadding()
         val bottomInset = systemBarsPadding.calculateBottomPadding()
+        val tabClearance = if (tabRect != null && overlayHeightPx > 0) {
+            with(density) { (overlayHeightPx - tabRect.top).coerceAtLeast(0f).toDp() } + 16.dp
+        } else {
+            bottomInset + 16.dp
+        }
 
         val cardAlignment = when {
-            spotlightRect == null -> Alignment.Center
+            primaryRect == null -> Alignment.Center
             targetInLowerHalf -> Alignment.BottomCenter
             else -> Alignment.TopCenter
         }
 
         val cardTopPadding = when {
-            spotlightRect == null || targetInLowerHalf -> topInset + 16.dp
-            else -> maxOf(topInset + 16.dp, with(density) { spotlightRect.bottom.toDp() } + 16.dp)
+            primaryRect == null || targetInLowerHalf -> topInset + 16.dp
+            else -> maxOf(topInset + 16.dp, with(density) { primaryRect.bottom.toDp() } + 16.dp)
         }
         val cardBottomPadding = when {
-            spotlightRect == null || !targetInLowerHalf -> bottomInset + 16.dp
+            primaryRect == null -> maxOf(bottomInset + 16.dp, tabClearance)
+            !targetInLowerHalf -> maxOf(bottomInset + 16.dp, tabClearance)
             else -> maxOf(
-                bottomInset + 16.dp,
-                with(density) { (overlayHeightPx - spotlightRect.top).coerceAtLeast(0f).toDp() } + 16.dp,
+                tabClearance,
+                with(density) { (overlayHeightPx - primaryRect.top).coerceAtLeast(0f).toDp() } + 16.dp,
             )
         }
 
@@ -309,7 +381,7 @@ fun TourOverlay(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "${stepIndex + 1} of ${tourSteps.size}",
+                        "${step.tabLabel} · ${stepIndex + 1} of ${tourSteps.size}",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )

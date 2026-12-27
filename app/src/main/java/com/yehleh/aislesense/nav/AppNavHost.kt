@@ -46,8 +46,10 @@ import com.yehleh.aislesense.feature.stores.StoresScreen
 import com.yehleh.aislesense.feature.tutorial.LocalTourController
 import com.yehleh.aislesense.feature.tutorial.TourController
 import com.yehleh.aislesense.feature.tutorial.TourOverlay
+import com.yehleh.aislesense.feature.tutorial.TourTarget
 import com.yehleh.aislesense.feature.tutorial.TutorialOfferDialog
 import com.yehleh.aislesense.feature.tutorial.tourSteps
+import com.yehleh.aislesense.feature.tutorial.tourTarget
 
 object Routes {
     const val LIST = "list"
@@ -67,12 +69,17 @@ object Routes {
 
 private const val KEY_ITEM_CREATED_MESSAGE = "item_created_message"
 
-private data class TopLevel(val route: String, val label: String, val icon: ImageVector)
+private data class TopLevel(
+    val route: String,
+    val label: String,
+    val icon: ImageVector,
+    val tourTarget: TourTarget,
+)
 
 private val topLevel = listOf(
-    TopLevel(Routes.LIST, "List", Icons.AutoMirrored.Filled.List),
-    TopLevel(Routes.CATALOG, "Items", Icons.Default.Inventory2),
-    TopLevel(Routes.STORES, "Stores", Icons.Default.Storefront),
+    TopLevel(Routes.LIST, "List", Icons.AutoMirrored.Filled.List, TourTarget.TAB_LIST),
+    TopLevel(Routes.CATALOG, "Items", Icons.Default.Inventory2, TourTarget.TAB_ITEMS),
+    TopLevel(Routes.STORES, "Stores", Icons.Default.Storefront, TourTarget.TAB_STORES),
 )
 
 @Composable
@@ -120,6 +127,7 @@ fun AppNavHost(
                                     onClick = { navigateTopLevel(dest.route) },
                                     icon = { Icon(dest.icon, contentDescription = null) },
                                     label = { Text(dest.label) },
+                                    modifier = Modifier.tourTarget(dest.tourTarget),
                                 )
                             }
                         }
