@@ -56,7 +56,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -85,7 +84,6 @@ import com.yehleh.aislesense.data.repo.ListItemUi
 import com.yehleh.aislesense.feature.add.AddItemSheet
 import com.yehleh.aislesense.feature.settings.LocalShowPrices
 import com.yehleh.aislesense.feature.tutorial.TourTarget
-import com.yehleh.aislesense.feature.tutorial.TutorialOfferDialog
 import com.yehleh.aislesense.feature.tutorial.tourTarget
 import com.yehleh.aislesense.ui.components.BestPriceLine
 import com.yehleh.aislesense.ui.components.DevBadge
@@ -102,28 +100,14 @@ fun ListScreen(
     onEditItem: (Long) -> Unit,
     onSettings: () -> Unit,
     onShowGuide: () -> Unit,
-    seenTutorialPrompt: Boolean,
-    onMarkTutorialPromptSeen: () -> Unit,
     viewModel: ListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var showAdd by rememberSaveable { mutableStateOf(false) }
-    var showTutorialOffer by rememberSaveable { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var quickEditing by remember { mutableStateOf<ListItemUi?>(null) }
-
-    // Offer the quick guide once on a fresh install; silently skip for users who already have data.
-    LaunchedEffect(state.loading, seenTutorialPrompt) {
-        if (!state.loading && !seenTutorialPrompt) {
-            if (state.hasExistingData) {
-                onMarkTutorialPromptSeen()
-            } else {
-                showTutorialOffer = true
-            }
-        }
-    }
 
     fun removeWithUndo(entry: ListEntryRow) {
         viewModel.remove(entry)
@@ -280,20 +264,6 @@ fun ListScreen(
                 }
             }
         }
-    }
-
-    if (showTutorialOffer) {
-        TutorialOfferDialog(
-            onStartGuide = {
-                showTutorialOffer = false
-                onMarkTutorialPromptSeen()
-                onShowGuide()
-            },
-            onDismiss = {
-                showTutorialOffer = false
-                onMarkTutorialPromptSeen()
-            },
-        )
     }
 
     if (showAdd) {

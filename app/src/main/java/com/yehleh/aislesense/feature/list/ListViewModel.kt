@@ -20,7 +20,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -33,7 +32,6 @@ data class ListUiState(
     val selectedStoreId: Long? = null,
     val groups: List<SectionGroup> = emptyList(),
     val hasChecked: Boolean = false,
-    val hasExistingData: Boolean = false,
 )
 
 @HiltViewModel
@@ -56,9 +54,7 @@ class ListViewModel @Inject constructor(
         Snapshot(entries, itemStores, stores, sections, orders)
     }
 
-    private val hasCatalogItems = catalog.observeCatalog().map { it.isNotEmpty() }
-
-    val state: StateFlow<ListUiState> = combine(data, selectedStore, hasCatalogItems) { d, selected, hasCatalog ->
+    val state: StateFlow<ListUiState> = combine(data, selectedStore) { d, selected ->
         // Fall back to "All" if the selected store was deleted.
         val storeId = selected?.takeIf { id -> d.stores.any { it.id == id } }
         val counts = ListGrouper.countsByStore(d.entries, d.itemStores, d.stores)
@@ -70,7 +66,6 @@ class ListViewModel @Inject constructor(
             selectedStoreId = storeId,
             groups = ListGrouper.group(d.entries, d.itemStores, d.stores, d.sections, d.orders, storeId),
             hasChecked = d.entries.any { it.checked },
-            hasExistingData = d.stores.isNotEmpty() || d.entries.isNotEmpty() || hasCatalog,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ListUiState())
 

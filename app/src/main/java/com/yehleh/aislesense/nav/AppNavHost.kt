@@ -46,6 +46,7 @@ import com.yehleh.aislesense.feature.stores.StoresScreen
 import com.yehleh.aislesense.feature.tutorial.LocalTourController
 import com.yehleh.aislesense.feature.tutorial.TourController
 import com.yehleh.aislesense.feature.tutorial.TourOverlay
+import com.yehleh.aislesense.feature.tutorial.TutorialOfferDialog
 import com.yehleh.aislesense.feature.tutorial.tourSteps
 
 object Routes {
@@ -84,6 +85,7 @@ fun AppNavHost(
     val showBottomBar = topLevel.any { it.route == currentRoute }
     val showPrices by settingsViewModel.showPrices.collectAsStateWithLifecycle()
     val seenTutorialPrompt by settingsViewModel.seenTutorialPrompt.collectAsStateWithLifecycle()
+    val dismissedOfferThisSession by settingsViewModel.dismissedOfferThisSession.collectAsStateWithLifecycle()
     val tourController = remember { TourController() }
     var tourStepIndex by rememberSaveable { mutableStateOf<Int?>(null) }
 
@@ -136,8 +138,6 @@ fun AppNavHost(
                             onEditItem = { navController.navigate(Routes.itemEditor(it)) },
                             onSettings = { navController.navigate(Routes.SETTINGS) },
                             onShowGuide = { tourStepIndex = 0 },
-                            seenTutorialPrompt = seenTutorialPrompt,
-                            onMarkTutorialPromptSeen = settingsViewModel::markTutorialPromptSeen,
                         )
                     }
                     composable(Routes.CATALOG) { entry ->
@@ -189,6 +189,17 @@ fun AppNavHost(
                         SectionOrderScreen(onBack = { navController.popBackStack() })
                     }
                 }
+            }
+
+            if (!seenTutorialPrompt && !dismissedOfferThisSession && currentRoute == Routes.LIST && tourStepIndex == null) {
+                TutorialOfferDialog(
+                    onStartGuide = {
+                        settingsViewModel.markTutorialPromptSeen()
+                        tourStepIndex = 0
+                    },
+                    onNotNow = settingsViewModel::dismissTutorialOfferForSession,
+                    onDontShowAgain = settingsViewModel::markTutorialPromptSeen,
+                )
             }
 
             tourStepIndex?.let { index ->
