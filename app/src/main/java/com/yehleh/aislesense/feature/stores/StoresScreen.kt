@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -118,7 +118,7 @@ fun StoresScreen(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
-                items(list, key = { it.id }) { store ->
+                itemsIndexed(list, key = { _, store -> store.id }) { index, store ->
                     ListItem(
                         leadingContent = { StoreDot(store, size = 24.dp) },
                         headlineContent = { Text(store.name) },
@@ -128,9 +128,11 @@ fun StoresScreen(
                                 TextButton(
                                     onClick = { onEditSectionOrder(store.id) },
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                    modifier = Modifier.semantics(mergeDescendants = true) {
-                                        contentDescription = "Section order for ${store.name}"
-                                    },
+                                    modifier = Modifier
+                                        .then(if (index == 0) Modifier.tourTarget(TourTarget.STORE_AISLES) else Modifier)
+                                        .semantics(mergeDescendants = true) {
+                                            contentDescription = "Section order for ${store.name}"
+                                        },
                                 ) {
                                     Icon(Icons.Default.SwapVert, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(4.dp))

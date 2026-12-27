@@ -155,7 +155,10 @@ fun ListScreen(
                         }
                     }
                     ActionTooltip("More options") {
-                        IconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, "More") }
+                        IconButton(
+                            onClick = { menuOpen = true },
+                            modifier = Modifier.tourTarget(TourTarget.MORE_MENU),
+                        ) { Icon(Icons.Default.MoreVert, "More") }
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(

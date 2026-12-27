@@ -65,9 +65,11 @@ enum class TourTarget {
     TAB_STORES,
     ADD_STORE,
     MANAGE_SECTIONS,
+    STORE_AISLES,
     ADD_ITEM,
     SCAN_LIST,
     NEW_CATALOG_ITEM,
+    MORE_MENU,
 }
 
 data class TourStep(
@@ -87,7 +89,7 @@ val tourSteps: List<TourStep> = listOf(
         tabTarget = TourTarget.TAB_STORES,
         primaryTarget = TourTarget.ADD_STORE,
         title = "Start with your stores",
-        body = "Tap Add store to add the places you shop. Once added, tap Aisles on any store to match the order you walk through it.",
+        body = "Tap Add store to add the places you shop and (optionally) the store types.",
     ),
     TourStep(
         route = Routes.STORES,
@@ -95,7 +97,15 @@ val tourSteps: List<TourStep> = listOf(
         tabTarget = TourTarget.TAB_STORES,
         primaryTarget = TourTarget.MANAGE_SECTIONS,
         title = "Customize sections",
-        body = "Sections like Produce and Dairy are shared across all stores. Tap Sections to add your own, rename them, or remove ones you don't use.",
+        body = "Standard sections (like Produce and Dairy) are shared across all stores by default. Tap Sections to add your own, rename them, or remove ones you don't use.",
+    ),
+    TourStep(
+        route = Routes.STORES,
+        tabLabel = "Stores tab",
+        tabTarget = TourTarget.TAB_STORES,
+        primaryTarget = TourTarget.STORE_AISLES,
+        title = "Match each store's aisles",
+        body = "Once you've added a store, tap Aisles next to it to arrange sections in the order you walk through that store, and to hide sections that store doesn't have.",
     ),
     TourStep(
         route = Routes.LIST,
@@ -103,7 +113,7 @@ val tourSteps: List<TourStep> = listOf(
         tabTarget = TourTarget.TAB_LIST,
         primaryTarget = TourTarget.ADD_ITEM,
         title = "Add items to your list",
-        body = "Tap Add item to type what you need and tag which stores carry it. Leave stores unselected if you can buy it anywhere.",
+        body = "In your List (home) tab, tap Add item to type what you need and tag which stores carry it. Leave stores unselected if you can buy it anywhere.",
     ),
     TourStep(
         route = Routes.LIST,
@@ -119,7 +129,7 @@ val tourSteps: List<TourStep> = listOf(
         tabTarget = TourTarget.TAB_ITEMS,
         primaryTarget = TourTarget.NEW_CATALOG_ITEM,
         title = "Your remembered catalog",
-        body = "Every item you add is saved here with its section, stores, notes, and prices so they fill in automatically next time. Tap New item to add staples ahead of time.",
+        body = "Every item you add is saved here with its section, stores, notes, and prices so they fill in automatically next time. Tap New item if you'd like to set up items ahead of time (instead of adding them directly as you add to your active list).",
     ),
     TourStep(
         route = Routes.LIST,
@@ -130,10 +140,17 @@ val tourSteps: List<TourStep> = listOf(
         body = "Pick a store chip at the top of your list to sort by that store's aisles. A few handy shortcuts:",
         bullets = listOf(
             "Tap an item to check it off.",
-            "Swipe left on an item to remove it (with Undo).",
+            "Swipe left on an item to remove it.",
             "Tap the edit icon for notes, prices, or section & stores.",
-            "Replay this tour anytime from the menu or Settings.",
         ),
+    ),
+    TourStep(
+        route = Routes.LIST,
+        tabLabel = "List tab",
+        tabTarget = TourTarget.TAB_LIST,
+        primaryTarget = TourTarget.MORE_MENU,
+        title = "Settings & Quick guide",
+        body = "Tap this menu anytime to replay this tour, change the theme, or toggle price tracking in Settings.",
     ),
 )
 
